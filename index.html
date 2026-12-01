@@ -782,6 +782,34 @@ nav button[data-t=home].on{box-shadow:0 8px 22px #e2b64e66,0 0 0 6px #060b15,ins
 #lbp .lbbar{height:10px;border-radius:6px;background:#3a8f68;overflow:hidden;margin:10px 0 4px}
 #lbp .lbbar u{display:block;height:100%;background:#ff6b6b;transition:width .8s}
 #lbp .lbcd{color:var(--mut);font-size:13px;text-align:center;margin:6px 0}
+#lbr{position:fixed;inset:0;z-index:1500;background:#0a111d;overflow:auto;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#lbr .in{max-width:460px;margin:auto}
+#lbr .rh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#lbr .rh b{flex:1;font-size:18px}
+#lbr .rh .ic{width:36px;height:36px;font-size:14px;padding:0;margin:0}
+#lbr .sub{color:var(--mut);font-size:13px;margin:4px 0}
+#lbr .vs{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;margin:8px 0}
+#lbr .st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#lbr .st div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+#lbr .st b{display:block;font-size:22px}
+#lbr .st small{color:var(--mut)}
+#lbr .bx{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+#lbr .bx h4{margin:0 0 8px;font-size:15px}
+#lbr .chart{display:flex;align-items:stretch;gap:3px;height:120px;direction:ltr}
+#lbr .chart .col{flex:1;display:flex;flex-direction:column;justify-content:center;cursor:pointer;border-radius:4px}
+#lbr .chart .col.on{background:#ffffff14}
+#lbr .chart .col u{display:block;min-height:2px;border-radius:3px}
+#lbr .chart .col .up{background:#d4a73a;margin-top:auto}
+#lbr .chart .col .dn{background:#d9534f}
+#lbr .chart .half{flex:1;display:flex;flex-direction:column;justify-content:flex-end}
+#lbr .chart .half.d{justify-content:flex-start}
+#lbr .lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:8px}
+#lbr .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px}
+#lbr .tl .it{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+#lbr .tl .it:first-of-type{border-top:0}
+#lbr .tl .it.on{color:var(--gold)}
+#lbr .tl .n{color:var(--gold);font-weight:700;min-width:26px}
+#lbr .ok{color:var(--ok)} #lbr .bad{color:var(--err)}
 #lbp button.rt{background:transparent;color:var(--err);border:1px solid var(--err)}
 </style>
 </head>
@@ -4849,6 +4877,7 @@ function lbPanel() {
     <div class="lbs${b.mine_att ? " me" : ""}"><div class="t"><b>${flagOf(b.att_code)} ${frEsc(cNameOf(b.att_code))} · مهاجم</b><span>قدرت ${en(Math.round(b.a_pow))}</span></div><div class="ch">${lbChips(b.att_before, b.att_now)}</div></div>
     <div class="lbbar"><u style="width:${pa}%"></u></div>
     <div class="lbs${b.mine_def ? " me" : ""}"><div class="t"><b>${flagOf(b.def_code)} ${frEsc(cNameOf(b.def_code))} · مدافع</b><span>قدرت ${en(Math.round(b.d_pow))}</span></div><div class="ch">${lbChips(b.def_before, b.def_now)}</div></div>
+    <button class="ghost" style="margin-top:10px" onclick="lbReport(${b.id})">📄 گزارش کامل، نوبت‌به‌نوبت</button>
     ${!done && b.mine_att ? `<button class="rt" style="margin-top:10px" onclick="lbRetreat(${b.id})">${lbSure ? "مطمئنید؟ دوباره بزنید" : "🏳️ عقب‌نشینی"}</button>` : ""}</div>`;
   el.hidden = false; lbCd();
 }
@@ -4877,6 +4906,60 @@ setInterval(() => {
   const b = LB.find((x) => x.id === lbOpen);
   if (b && b.status === "active" && b.open && b.next_in - Math.floor((Date.now() - lbAt) / 1000) <= 0 && Date.now() - lbAt > 3000) loadBattles();
 }, 1000);
+
+
+/* ===== گزارش کامل نبرد ===== */
+Object.assign(ARM_ERR, { FORBIDDEN: "فقط دو طرف نبرد گزارش را می‌بینند" });
+let LR = null, lrSel = -1, lrId = null, lrT = 0;
+async function lbReport(id) {
+  lrId = id; lrSel = -1;
+  const r = await sb.rpc("live_report", { p_id: id });
+  if (r.error) { flash(ARM_ERR[r.error.message] || r.error.message, 3500); return; }
+  LR = r.data; lbRender();
+  clearInterval(lrT);
+  lrT = setInterval(async () => {
+    if (!LR || LR.status !== "active" || document.hidden) return;
+    const x = await sb.rpc("live_report", { p_id: lrId });
+    if (!x.error && x.data) { LR = x.data; lbRender(); }
+  }, 6000);
+}
+function lbRClose() { clearInterval(lrT); LR = null; const el = $("lbr"); if (el) el.hidden = true; }
+function lbRSel(i) { lrSel = lrSel === i ? -1 : i; lbRender(); }
+const lbLostTxt = (o) => Object.entries(o || {}).map(([k, v]) => `${unitIc(k)} ${frEsc(unitFa(k))} ${en(v)}`).join("، ");
+function lbRender() {
+  if (!LR) return;
+  let el = $("lbr");
+  if (!el) { el = document.createElement("div"); el.id = "lbr"; document.body.append(el); }
+  const L = LR, mine = L.mine_att ? "a" : "d", foe = mine === "a" ? "d" : "a";
+  const sum = (k, key) => L.rounds.reduce((t, r) => t + lbSum(r[key + "_lost"]), 0);
+  const killed = sum(0, foe), lost = sum(0, mine);
+  const hpMax = Math.max(1, ...L.rounds.map((r) => Math.max(+r[mine + "_hp"], +r[foe + "_hp"])));
+  const mins = Math.max(0, Math.round(((L.ended_at ? new Date(L.ended_at) : new Date()) - new Date(L.started_at)) / 60000));
+  const where = L.kind === "country" ? "پایتخت " + frEsc(cNameOf(L.def_code)) : frEsc(siteName(L.loc));
+  const status = L.status === "active" ? "نبرد ادامه دارد" : L.result === "retreat" ? "مهاجم عقب‌نشینی کرد" : L.result === "none" ? "بدون نتیجه" : (L.result === "attacker") === L.mine_att ? "🏆 نبرد را بردید" : "💥 نبرد را باختید";
+  const myB = L[(mine === "a" ? "att" : "def") + "_before"], myN = L[(mine === "a" ? "att" : "def") + "_now"];
+  const fB = L[(foe === "a" ? "att" : "def") + "_before"], fN = L[(foe === "a" ? "att" : "def") + "_now"];
+  const chart = L.rounds.map((r, i) => `<div class="col${lrSel === i ? " on" : ""}" onclick="lbRSel(${i})"><div class="half"><u class="up" style="height:${Math.round((+r[mine + "_hp"] / hpMax) * 100)}%"></u></div><div class="half d"><u class="dn" style="height:${Math.round((+r[foe + "_hp"] / hpMax) * 100)}%"></u></div></div>`).join("");
+  const sel = lrSel >= 0 ? L.rounds[lrSel] : null;
+  const detail = sel ? `نوبت ${en(sel.r)} · تلفات ما: ${lbLostTxt(sel[mine + "_lost"]) || "هیچ"} · تلفات دشمن: ${lbLostTxt(sel[foe + "_lost"]) || "هیچ"}` : "یک نوبت را بزنید.";
+  const tl = L.rounds.map((r, i) => {
+    const k = lbSum(r[foe + "_lost"]), l = lbSum(r[mine + "_lost"]);
+    const t = new Date(r.at).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+    return `<div class="it${lrSel === i ? " on" : ""}" onclick="lbRSel(${i})"><span class="n">${en(r.r)}</span><span style="flex:1">${k ? `<span class="ok">نابود کردیم ${en(k)}</span> ` : ""}${l ? `<span class="bad">از دست دادیم ${en(l)}</span>` : ""}${!k && !l ? "بدون تلفات" : ""}</span><small class="lbl">${t}</small></div>`;
+  }).join("");
+  el.innerHTML = `<div class="in"><div class="rh"><b>📄 گزارش نبرد</b><button class="ghost ic" onclick="lbRClose()" aria-label="بستن">✕</button></div>
+    <div class="sub">${where} · ${en(L.round)} نوبت · ${en(mins)} دقیقه</div>
+    <div class="vs"><span>${flagOf(L.att_code)} ${frEsc(cNameOf(L.att_code))}</span><span>⚔️</span><span>${flagOf(L.def_code)} ${frEsc(cNameOf(L.def_code))}</span></div>
+    <div class="sub">${status} · کد گزارش <b>${L.code}</b></div>
+    <div class="st"><div><b class="ok">${en(killed)}</b><small>نابود کردیم</small></div><div><b class="bad">${en(lost)}</b><small>از دست دادیم</small></div></div>
+    <div class="bx"><h4>جان از دست رفته در هر نوبت</h4><div class="chart">${chart || ""}</div>
+      <div class="lg"><span><i style="background:#d4a73a"></i>ما</span><span><i style="background:#d9534f"></i>دشمن</span></div>
+      <div class="sub" style="margin-top:8px">${detail}</div></div>
+    <div class="bx"><h4>نیروی حریف</h4><div class="ch" style="display:flex;flex-wrap:wrap;gap:6px">${lbChips(fB, fN)}</div></div>
+    <div class="bx"><h4>نیروهای ما</h4><div class="ch" style="display:flex;flex-wrap:wrap;gap:6px">${lbChips(myB, myN)}</div></div>
+    <div class="bx tl"><h4>نوبت به نوبت</h4>${tl || '<div class="lbl">هنوز نوبتی ثبت نشده</div>'}</div></div>`;
+  el.hidden = false;
+}
 
 </script>
 </body>
