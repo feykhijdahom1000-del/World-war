@@ -1752,6 +1752,7 @@ function showMap() {
     lmap.getCanvasContainer().addEventListener("click", (ev) => { if (typeof mvCapture === "function") mvCapture(ev); }, true);
     lmap.getCanvasContainer().addEventListener("click", portCapture, true);
     lmap.on("move", scheduleDeclutter);
+    lmap.on("moveend", scheduleDeclutter);
     lmap.on("resize", scheduleDeclutter);
   }
   setTimeout(() => lmap.resize(), 0);
@@ -1886,7 +1887,7 @@ function hexEl(icon, cls) {
 }
 function addMarker(el, ll, opts) {
   // نشانگر فقط وقتی دیده می‌شود به نقشه وصل است؛ نشانگرهای پنهان در هر فریم حرکت هزینه نمی‌گذارند
-  const mk = new maplibregl.Marker(Object.assign({ element: el }, opts || {})).setLngLat(ll);
+  const mk = new maplibregl.Marker(Object.assign({ element: el, subpixelPositioning: true }, opts || {})).setLngLat(ll);
   mk._on = false;
   marks.push(mk);
   return mk;
@@ -1977,31 +1978,39 @@ function declutter() {
   const cv = lmap.getCanvas(), W = cv.clientWidth, H = cv.clientHeight, z = lmap.getZoom(), ctr = lmap.getCenter();
   const placed = [];
   let shown = 0;
+  const hostEnt = {}; for (const x of ents) if (x.kind === "c") hostEnt[x.code] = x;
+  const inf = (r, d) => ({ x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d });
   for (const e of ents) {
     let on = e.kind === "w" ? (FILTER.labels && z >= e.z0 && z <= e.z1) : e.kind === "k" ? (FILTER.labels && z >= CAPZ && stOk(e.st)) : e.kind === "u" ? true : e.kind === "s" ? FILTER.straits : e.kind === "r" ? FILTER.resources : FILTER.flags && (e.st === "mine" || (e.st === "taken" ? FILTER.taken : FILTER.free));
     let lbl = false;
     if (on && z < (e.minZ || 0)) on = false;
     if (on && angDist(ctr, e.ll) > 78) on = false;
     if (on) {
-      const p0 = lmap.project(e.ll);
+      const he = e.host && hostEnt[e.host], anchor = (he && he.cur) || e.ll;
+      const p0 = lmap.project(anchor);
       if (p0.x < -40 || p0.y < -40 || p0.x > W + 40 || p0.y > H + 40) on = false;
       else {
         const sm = e.kind === "r" || e.kind === "u";
         const wantL = FILTER.labels && z >= (e.kind === "s" ? 3 : e.kind === "r" ? 3.5 : 2.2) && !(e.kind === "c" && e.cap && z >= CAPZ);
-        const spots = e.alts ? [e.ll].concat(e.alts) : [e.ll];
+        const spots = e.alts ? [e.ll].concat(e.alts) : [anchor];
         let at = -1;
-        for (let k = 0; k < spots.length && at < 0; k++) {
+        // پایدار: پرچمی که یک بار جابه‌جا شده تا وقتی جایش آزاد است سر جایش می‌ماند (با زوم دائم نمی‌پرد)
+        let order = spots.map((_, i) => i);
+        if (e.alts && e.at > 0 && e.at < spots.length) order = [0, e.at].concat(order.filter((i) => i > 0 && i !== e.at));
+        for (let oi = 0; oi < order.length && at < 0; oi++) {
+          const k = order[oi], pad = k === 0 && e.at > 0 ? 16 : 0;   // برگشت به مرکز فقط وقتی با حاشیه هم خالی باشد
           const p = k ? lmap.project(spots[k]) : p0;
           if (p.x < -20 || p.y < -20 || p.x > W + 20 || p.y > H + 20) continue;
           const o = e.off || [0, 0];
           if (e.kind === "k" || e.kind === "w") { const q = { x: p.x - e.lw / 2, y: p.y - 9, w: e.lw, h: 18 }; if (!placed.some((r) => hit(r, q))) { placed.push(q); at = k; } continue; }
           const hr = sm ? { x: p.x - 12 + o[0], y: p.y - 13 + o[1], w: 24, h: 26 } : { x: p.x - 14, y: p.y - 16, w: 28, h: 32 };
           const lr = { x: p.x - e.lw / 2 + o[0], y: p.y + (sm ? 12 : 13) + o[1], w: e.lw, h: e.lh || 14 };
-          if (wantL && !placed.some((q) => hit(q, hr) || hit(q, lr))) { placed.push(hr, lr); lbl = true; at = k; }
-          else if (!placed.some((q) => hit(q, hr))) { placed.push(hr); at = k; }
+          const ph = pad ? inf(hr, pad) : hr, pl = pad ? inf(lr, pad) : lr;
+          if (wantL && !placed.some((q) => hit(q, ph) || hit(q, pl))) { placed.push(hr, lr); lbl = true; at = k; }
+          else if (!placed.some((q) => hit(q, ph))) { placed.push(hr); at = k; }
         }
         if (at < 0) on = false;
-        else if (e.at !== at) { e.at = at; const ll = spots[at]; e.mm.setLngLat(ll); if (e.lm) e.lm.setLngLat(ll); }
+        else { const ll = spots[at]; if (e.at !== at || e.cur !== ll) { e.at = at; e.cur = ll; e.mm.setLngLat(ll); if (e.lm) e.lm.setLngLat(ll); } }
       }
     }
     showMk(e.mm, on);
@@ -2957,7 +2966,6 @@ function renderArmy() {
   };
   $("aTop").innerHTML = `<div class="ix-box"><div class="ar-hd"><div><div class="t">🛡️ قدرت ارتش</div><small>${en(base)} پایه + ${en(total - base)} یگان‌ها</small></div><b class="n">${en(total)}</b></div><div class="ar-bs">${slots}</div></div>`
     + `<div class="ix-box"><div class="rm-top"><b>📦 ذخایر</b><small>مصرف یگان‌ها از موجودی کم می‌شود</small></div>${rl("steel", "فولاد", "⛏️")}${rl("oil", "نفت", "🛢️")}${rl("uranium", "اورانیوم", "☢️")}${rl("food", "غذا", "🌾")}</div>`;
-  $("aTop").insertAdjacentHTML("beforeend", `<button class="ghost" style="width:100%;margin:0 0 10px" onclick="openReports()">📜 گزارش نبردها <b class="repb" hidden></b></button>`); repBadge();
   $("aTabs").innerHTML = Object.keys(GR).map((g) => {
     const n = UC.filter((u) => u.grp === g).reduce((a, u) => a + unitTotal(u.id), 0);
     return `<button class="tab${armTab === g ? " on" : ""}" onclick="setArmTab('${g}')"><span>${GR[g].ic} ${GR[g].fa}</span><small>${en(n)}</small></button>`;
@@ -3255,7 +3263,7 @@ function openReport(r) {
     `<div class="rpres ${o.won ? "ok" : "bad"}">${o.won ? "🏆" : "💥"} ${o.txt}</div><small class="lbl">${repTime(r)}</small><div class="rpgrid">`
     + repSide("مهاجم", r.att_code, r.att_power, r.att_before, r.att_after, r.winner === "attacker")
     + repSide("مدافع", r.def_code, r.def_power, r.def_before, r.def_after, r.winner === "defender")
-    + `</div><p class="lbl" style="margin:8px 0 0;line-height:1.8">قدرت هر طرف = جذر (حمله × جان) یگان‌های مناسب آن معدن. طرف قوی‌تر می‌برد و فقط بخشی از نیرویش می‌ماند.</p>`, "", "بستن");
+    + `</div>`, "", "بستن");
 }
 function openReports() {
   if (!REP.length) return flash("هنوز نبردی ثبت نشده", 2500);
@@ -3667,7 +3675,7 @@ function dpsRender() {
 }
 
 /* نشانگر یگان‌ها روی نقشه: یکی برای هر محل (روی خاک کشور یا کنار معدن) + یگان‌های در راه که آرام حرکت می‌کنند */
-function addUnitEnt(m, h, ll, key, off, text, extra) {
+function addUnitEnt(m, h, ll, key, off, text, extra) {  // extra.host = کد کشوری که یگان کنار پرچمش است
   const lb = document.createElement("div"); lb.className = "mk lb"; lb.textContent = text;
   const mm = addMarker(m, ll, { offset: off }), lm = addMarker(lb, ll, { anchor: "top", offset: [off[0], off[1] + 13] });
   ents.push(Object.assign({ kind: "u", key, code: key, ll, off, prio: 600, minZ: 0, m, lb, lw: 70, h, mm, lm }, extra || {}));
@@ -3690,7 +3698,7 @@ function renderUnitMarkers() {
     const uoff = SPo ? [SPo[0] + SPo[2] * gi * 34, SPo[1]] : [(gi - (gs.length - 1) / 2) * 34, -26];
     const oc = country ? country.code : "", { m, h } = hexEl(mapIc(g), "unit g-" + g + " rel-" + relOf(oc)), b = document.createElement("em"); b.className = "fb"; b.textContent = en(n); h.append(b); if (oc) unitFlag(h, oc);
     m.addEventListener("click", (ev) => { ev.stopPropagation(); if (g === "missile") missileOpen(); else openDp(loc); });
-    addUnitEnt(m, h, ll, "u:" + k, uoff, "نیروی " + ((GR[g] || {}).fa || ""));
+    addUnitEnt(m, h, ll, "u:" + k, uoff, "نیروی " + ((GR[g] || {}).fa || ""), { host: String(loc).startsWith("c:") ? loc.slice(2) : loc === "home" && country ? country.code : null });
   });
   UM.forEach((mv) => {
     const a = locLL(mv.from_loc), b = locLL(mv.to_loc); if (!a || !b) return;
@@ -3739,7 +3747,7 @@ function mvSet(to, keep) {
   const ll = locLL(to); if (!ll || !mvSel) return;
   if (!keep) mvSel.atk = null;
   mvTo = to;
-  if (!mvMk) { const el = document.createElement("div"); el.className = "mvt"; el.innerHTML = "<i></i><u></u><span></span>"; mvMk = new maplibregl.Marker({ element: el }); }
+  if (!mvMk) { const el = document.createElement("div"); el.className = "mvt"; el.innerHTML = "<i></i><u></u><span></span>"; mvMk = new maplibregl.Marker({ element: el, subpixelPositioning: true }); }
   mvMk.setLngLat(ll).addTo(lmap);
   const a = locLL(mvSel.from); if (a) routeSet("mvroute", [lineF(a, ll)]);
   $("dps").classList.remove("min"); dpsRender();
@@ -4544,6 +4552,7 @@ function warRender() {
 
   if (warTab === "wars") {
     const ws = WAR.wars || [];
+    h += `<button class="ghost" style="width:100%;margin:0 0 10px" onclick="openReports()">📜 گزارش نبردها <b class="repb" hidden></b></button>`;
     h += `<div class="wcard"><div class="wt" style="justify-content:space-between"><span>⚔️ جنگ‌های اعلان‌شده</span><span class="lbl">${wFa(ws.length)} / ${wFa(WAR.max_wars || 5)}</span></div>`;
     if (!ws.length) h += `<div class="lbl">جنگی اعلان نشده است. از تب «اعلان جنگ» شروع کنید.</div>`;
     ws.forEach((w) => {
@@ -4564,6 +4573,7 @@ function warRender() {
     h += `<div class="wcard"><div class="wt">📜 تاریخچه‌ی جنگ‌ها</div>` + (!warHist ? `<div class="lbl">در حال بارگذاری…</div>` : !warHist.length ? `<div class="lbl">جنگ تمام‌شده‌ای ثبت نشده است.</div>` : warHist.map((x) => `<div class="wit"><b>${wName(x.enemy_code, x.enemy_name)}<br><small class="lbl">${wTime(x.declared_at)} ← ${x.ended_at ? wTime(x.ended_at) : ""} · ${EB[x.ended_by] || ""}</small></b><span class="wchip ${x.result === "won" ? "ok" : ""}">${x.result === "won" ? "پیروزی" : x.result === "lost" ? "شکست" : "بی‌نتیجه"}</span></div>`).join("")) + `</div>`;
   }
   body.innerHTML = h;
+  repBadge();
   if (warTab === "declare") warList();
 }
 function warList() {
@@ -4773,7 +4783,7 @@ function missileTarget(a) {
   if (!rows.length) return flash("اینجا نیروی زمینی یا دریایی برای موشک نیست", 3000);
   const ll = locLLc(a.loc, a.code); if (!ll) return;
   MS.target = { code: a.code, loc: a.loc, ll };
-  if (!MS.mk) { const el = document.createElement("div"); el.className = "mvt"; el.innerHTML = "<i></i><u></u><span></span>"; MS.mk = new maplibregl.Marker({ element: el }); }
+  if (!MS.mk) { const el = document.createElement("div"); el.className = "mvt"; el.innerHTML = "<i></i><u></u><span></span>"; MS.mk = new maplibregl.Marker({ element: el, subpixelPositioning: true }); }
   MS.mk.setLngLat(ll).addTo(lmap);
   msRender();
 }
@@ -4785,14 +4795,14 @@ function missileAnim(a, b, km) {
     let dx = b[0] - a[0]; if (dx > 180) dx -= 360; if (dx < -180) dx += 360;
     const ang = Math.round((Math.atan2(dx * Math.cos(((a[1] + b[1]) / 2) * rad), b[1] - a[1]) * 180) / Math.PI) - 45;
     const el = document.createElement("div"); el.textContent = "🚀"; el.style.cssText = "font-size:28px;pointer-events:none;filter:drop-shadow(0 0 8px #ff6b6b);transform:rotate(" + ang + "deg)";
-    const mk = new maplibregl.Marker({ element: el }).setLngLat(a).addTo(lmap), t0 = performance.now();
+    const mk = new maplibregl.Marker({ element: el, subpixelPositioning: true }).setLngLat(a).addTo(lmap), t0 = performance.now();
     const step = (t) => {
       const f = Math.min(1, (t - t0) / dur);
       mk.setLngLat([a[0] + dx * f, a[1] + (b[1] - a[1]) * f]);
       if (f < 1) return requestAnimationFrame(step);
       mk.remove();
       const bm = document.createElement("div"); bm.textContent = "💥"; bm.style.cssText = "font-size:40px;pointer-events:none";
-      const bk = new maplibregl.Marker({ element: bm }).setLngLat(b).addTo(lmap); setTimeout(() => bk.remove(), 1400); res();
+      const bk = new maplibregl.Marker({ element: bm, subpixelPositioning: true }).setLngLat(b).addTo(lmap); setTimeout(() => bk.remove(), 1400); res();
     };
     requestAnimationFrame(step);
   });
@@ -4852,7 +4862,7 @@ function lbMarkers() {
     if (!m) {
       const el = document.createElement("div"); el.className = "lbm"; el.innerHTML = "⚔️<small></small>";
       el.addEventListener("click", (ev) => { ev.stopPropagation(); lbSure = false; lbOpen = b.id; lbPanel(); });
-      m = LBM[b.id] = new maplibregl.Marker({ element: el, offset: [0, -34] }).setLngLat(ll).addTo(lmap);
+      m = LBM[b.id] = new maplibregl.Marker({ element: el, offset: [0, -34], subpixelPositioning: true }).setLngLat(ll).addTo(lmap);
     } else m.setLngLat(ll);
     m.getElement().querySelector("small").textContent = "نوبت " + en(b.round);
   });
