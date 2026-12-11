@@ -136,6 +136,8 @@ nav{z-index:10}
 #portHint button{flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0!important;padding:6px 14px!important;border:0;border-radius:10px;background:#ffffff26;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}
 .hx.mine,.hx.taken,.hx.free{width:21px;height:23px}
 .hx.mine b,.hx.taken b,.hx.free b{font-size:10.5px}
+#worldmap.pol .mk.lb.cn{color:#17141d;font-weight:800;text-shadow:0 0 2px #fffa,0 0 5px #fff7}
+#worldmap.pol .mk .hx.free:not(.pp):not(.pr),#worldmap.pol .mk .hx.none{display:none}
 .mk.lb.sea{color:#bfe6ff;font-weight:600;font-size:11px;opacity:.9;text-shadow:0 0 3px #04121f,0 0 7px #04121f}
 .mk.lb.sea.oc{font-size:15px;color:#8fcdf5;font-weight:700;word-spacing:8px;opacity:.85}
 .capk{display:flex;align-items:center;gap:5px;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 8px #000}
@@ -1101,6 +1103,8 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
     <button class="ic gold" onclick="openMine()" aria-label="کشور شما">🛡️</button>
   </div>
   <div class="mctl">
+    <button class="ic" onclick="political=!political;applyMapStyle()" aria-label="تغییر سبک نقشه: سیاسی یا ماهواره‌ای">🛰️</button>
+    <button class="ic" id="b3d" onclick="setMap3D(!map3d)" aria-label="نمای برجسته" aria-pressed="false">3D</button>
     <button class="ic" onclick="toggleFilter()" aria-label="فیلتر نقشه">🎚️<span class="cb" id="fCnt">0</span></button>
     <button class="ic" onclick="flyHome(true)" aria-label="رفتن به کشور من">🏠</button>
   </div>
@@ -1708,7 +1712,7 @@ function dlSkip() { dlAbort = true; dlSkipped = true; dlFinish(); }
 function dlGate() {
   let done = true;
   try { done = !!localStorage.getItem(DL_KEY); } catch (_) {} // اگر ذخیره‌سازی ممکن نیست مزاحم نشو
-  if (done || dlSkipped || !("caches" in window)) return Promise.resolve();
+  if (political || done || dlSkipped || !("caches" in window)) return Promise.resolve();
   if (!dlP) dlP = new Promise((res) => { dlRes = res; $("dlOv").hidden = false; dlStart(); });
   return dlP;
 }
@@ -1870,6 +1874,7 @@ async function drawGeo() {
     });
   }
   applyFilter(true);
+  applyMapStyle();
   buildMarkers();
   flyHome(false);
   if (!UC) loadArmy().catch(() => {});
@@ -1928,7 +1933,7 @@ function buildMarkers() {
     const { m, h } = hexEl(flagOf(code), st + (pp ? " pp" : pr ? " pr" : ""));
     if (pp) { const e = document.createElement("em"); e.textContent = "👑"; h.append(e); }
     m.addEventListener("click", (ev) => { ev.stopPropagation(); pickOnMap(code); });
-    const lb = document.createElement("div"); lb.className = "mk lb"; lb.textContent = c.name_fa; const fs = fsOf(bp.area); lb.style.fontSize = fs + "px";
+    const lb = document.createElement("div"); lb.className = "mk lb"; lb.textContent = c.name_fa; lb.classList.add("cn"); const fs = fsOf(bp.area); lb.style.fontSize = fs + "px";
     const mm = addMarker(m, ll), lm = addMarker(lb, ll, { anchor: "top", offset: [0, 14] });
     const prio = { mine: 1000, taken: 300, free: 100, none: 0 }[st] + (pp ? 200 : pr ? 100 : 0) + Math.min(bp.area, 400) / 10;
     ents.push({ kind: "c", key: code, code, st, ll, prio, m, lb, lw: c.name_fa.length * fs * 0.62 + 10, lh: fs + 4, cap: !!CAPS[code], h, mm, lm, alts: candPoints(bp, ll) });
@@ -1984,14 +1989,14 @@ function declutter() {
     let on = e.kind === "w" ? (FILTER.labels && z >= e.z0 && z <= e.z1) : e.kind === "k" ? (FILTER.labels && z >= CAPZ && stOk(e.st)) : e.kind === "u" ? true : e.kind === "s" ? FILTER.straits : e.kind === "r" ? FILTER.resources : FILTER.flags && (e.st === "mine" || (e.st === "taken" ? FILTER.taken : FILTER.free));
     let lbl = false;
     if (on && z < (e.minZ || 0)) on = false;
-    if (on && angDist(ctr, e.ll) > 78) on = false;
+    if (on && !political && angDist(ctr, e.ll) > 78) on = false;
     if (on) {
       const he = e.host && hostEnt[e.host], anchor = (he && he.cur) || e.ll;
       const p0 = lmap.project(anchor);
       if (p0.x < -40 || p0.y < -40 || p0.x > W + 40 || p0.y > H + 40) on = false;
       else {
         const sm = e.kind === "r" || e.kind === "u";
-        const wantL = FILTER.labels && z >= (e.kind === "s" ? 3 : e.kind === "r" ? 3.5 : 2.2) && !(e.kind === "c" && e.cap && z >= CAPZ);
+        const wantL = FILTER.labels && z >= (e.kind === "s" ? 3 : e.kind === "r" ? 3.5 : political && e.kind === "c" ? 1 : 2.2) && !(e.kind === "c" && e.cap && z >= CAPZ);
         const spots = e.alts ? [e.ll].concat(e.alts) : [anchor];
         let at = -1;
         // پایدار: پرچمی که یک بار جابه‌جا شده تا وقتی جایش آزاد است سر جایش می‌ماند (با زوم دائم نمی‌پرد)
@@ -2021,6 +2026,102 @@ function declutter() {
 }
 
 /* ---------- فیلتر و دکمه‌های نقشه ---------- */
+/* ---------- نمای برجسته (۲.۵ بعدی) ---------- */
+// کاشی‌های ارتفاع عمومی (Terrain Tiles روی AWS)، فقط وقتی 3D روشن است دانلود می‌شوند
+const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+let map3d = false;
+async function setMap3D(on) {
+  if (!lmap) return;
+  map3d = on;
+  $("b3d").classList.toggle("gold", on);
+  $("b3d").setAttribute("aria-pressed", String(on));
+  await mapReady;
+  if (map3d !== on) return;
+  try {
+    if (on) {
+      // زمین و سایه منبع جدا دارند تا کیفیت سایه افت نکند
+      ["dem-terrain", "dem-shade"].forEach((id) => {
+        if (!lmap.getSource(id)) lmap.addSource(id, { type: "raster-dem", tiles: [DEM_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 10, attribution: "Terrain Tiles (AWS Open Data)" });
+      });
+      addHills();
+      lmap.setTerrain({ source: "dem-terrain", exaggeration: 1.5 });
+      lmap.dragRotate.enable();
+      lmap.touchZoomRotate.enableRotation();
+      lmap.easeTo({ pitch: 45, bearing: -12, duration: 700 });
+    } else {
+      lmap.setTerrain(null);
+      if (lmap.getLayer("hills")) lmap.setLayoutProperty("hills", "visibility", political ? "visible" : "none");
+      lmap.dragRotate.disable();
+      lmap.touchZoomRotate.disableRotation();
+      lmap.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+    }
+  } catch (e) {
+    map3d = false;
+    $("b3d").classList.remove("gold");
+    $("b3d").setAttribute("aria-pressed", "false");
+    flash("نمای برجسته روی این دستگاه فعال نشد", 3000);
+  }
+}
+/* ---------- سبک سیاسی ---------- */
+var political = true;
+const PAL = ["#b96a5b", "#b3ae62", "#7f9a66", "#c18b58", "#8c82ab", "#ab7383", "#5f948f", "#977a63", "#8e8d99", "#bfa45c"];
+// همسایه‌ها (کشورهایی با رأس مرزی مشترک) رنگ متفاوت می‌گیرند
+function polGeo(g) {
+  const owner = new Map(), adj = g.features.map(() => new Set()), col = [];
+  g.features.forEach((f, i) => {
+    const m = f.geometry;
+    (m.type === "MultiPolygon" ? m.coordinates : [m.coordinates]).forEach((p) => p.forEach((r) => r.forEach(([x, y]) => {
+      const k = x.toFixed(2) + "," + y.toFixed(2), j = owner.get(k);
+      if (j === undefined) owner.set(k, i);
+      else if (j !== i) { adj[i].add(j); adj[j].add(i); }
+    })));
+  });
+  g.features.forEach((f, i) => {
+    const used = new Set([...adj[i]].map((j) => col[j]));
+    let k = (i * 7) % PAL.length, n = 0;
+    while (used.has(k) && n++ < PAL.length) k = (k + 1) % PAL.length;
+    col[i] = k;
+  });
+  return { type: "FeatureCollection", features: g.features.map((f, i) => ({ type: "Feature", geometry: f.geometry, properties: { col: PAL[col[i]] } })) };
+}
+function addHills() {
+  if (!lmap.getSource("dem-shade")) lmap.addSource("dem-shade", { type: "raster-dem", tiles: [DEM_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 10, attribution: "Terrain Tiles (AWS Open Data)" });
+  const before = lmap.getLayer("pol-border") ? "pol-border" : lmap.getLayer("c-fill") ? "c-fill" : undefined;
+  if (!lmap.getLayer("hills")) lmap.addLayer({ id: "hills", type: "hillshade", source: "dem-shade", paint: { "hillshade-exaggeration": 0.4, "hillshade-shadow-color": "#1d1a2b" } }, before);
+  else if (before) lmap.moveLayer("hills", before);
+  lmap.setLayoutProperty("hills", "visibility", "visible");
+}
+const satPaint = {};
+function polPaint(layer, prop, val) {
+  const k = layer + prop;
+  if (!(k in satPaint)) satPaint[k] = lmap.getPaintProperty(layer, prop);
+  lmap.setPaintProperty(layer, prop, political ? val : satPaint[k]);
+}
+async function applyMapStyle() {
+  if (!lmap || !lmap.getLayer("c-fill")) return;
+  try {
+    const g = await loadGeo();
+    if (!lmap.getSource("pol")) {
+      lmap.addSource("pol", { type: "geojson", data: polGeo(g), maxzoom: 8 });
+      [{ id: "pol-sea", type: "background", paint: { "background-color": "#36435c" } },
+       { id: "pol-coast", type: "line", source: "pol", paint: { "line-color": "#0c1322", "line-width": 9, "line-blur": 7, "line-opacity": 0.8, "line-translate": [2, 3] } },
+       { id: "pol-land", type: "fill", source: "pol", paint: { "fill-color": ["get", "col"] } },
+       { id: "pol-border", type: "line", source: "pol", paint: { "line-color": "#2b2431", "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.6, 6, 1.8] } }
+      ].forEach((l) => lmap.addLayer(l, "c-fill"));
+    }
+    $("worldmap").classList.toggle("pol", political);
+    ["pol-sea", "pol-coast", "pol-land", "pol-border"].forEach((id) => lmap.setLayoutProperty(id, "visibility", political ? "visible" : "none"));
+    lmap.setLayoutProperty("sat", "visibility", political ? "none" : "visible");
+    lmap.setProjection({ type: political ? "mercator" : "globe" });
+    if (political || map3d) addHills();
+    else if (lmap.getLayer("hills")) lmap.setLayoutProperty("hills", "visibility", "none");
+    const sel = ["boolean", ["feature-state", "sel"], false], mine = ["==", ["get", "st"], "mine"];
+    polPaint("c-fill", "fill-color", ["case", sel, "#ffffff", "#d4a73a"]);
+    polPaint("c-fill", "fill-opacity", ["case", sel, 0.35, mine, 0.25, 0]);
+    polPaint("c-line", "line-opacity", ["case", sel, 1, mine, 1, ["!=", ["get", "tier"], "normal"], 0.8, 0]);
+    scheduleDeclutter();
+  } catch (e) { flash("سبک نقشه اعمال نشد: " + ((e && e.message) || e), 3500); }
+}
 function toggleFilter() { $("fPanel").hidden = !$("fPanel").hidden; }
 function setFilter(k, v) { FILTER[k] = v; applyFilter(false); }
 function applyFilter(initial) {
