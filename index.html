@@ -336,6 +336,20 @@ nav button i{position:relative}
 #chBar{position:fixed;inset-inline:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:6;max-width:460px;margin:auto;display:flex;gap:8px;padding:8px 16px;background:linear-gradient(180deg,#0a111d00,var(--bg) 35%)}
 #chBar input{margin:0;flex:1}
 #chBar button{width:auto;margin:0;padding:0 20px}
+.chdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-start:6px;background:#ff5a5a;vertical-align:middle}
+.chdot.ok{background:#39d98a;box-shadow:0 0 0 0 #39d98a66;animation:chpulse 2s infinite}
+@keyframes chpulse{0%{box-shadow:0 0 0 0 #39d98a55}70%{box-shadow:0 0 0 6px #39d98a00}100%{box-shadow:0 0 0 0 #39d98a00}}
+.chm.pending{opacity:.55}
+.chm.failed .chb{border-color:#e05a5a}
+.chm.failed .cht{color:#e05a5a}
+.chact{display:flex;gap:6px;margin-top:4px}
+.chm.me .chact{align-self:flex-end}
+.chact button{width:auto;margin:0;padding:2px 9px;font-size:11px;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--mut)}
+.chact button.ghost{margin-top:0}
+#chMore{display:block;width:auto;margin:0 auto 12px;padding:6px 16px;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+#chSearch{margin:0 0 10px}
+.chi.blk{opacity:.6}
+.chi .unbk{width:auto;margin-top:6px;padding:4px 12px;font-size:12px}
 
 /* ===== economy ===== */
 .eh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.eh h2{margin:0}
@@ -556,11 +570,16 @@ nav button[data-t=home].on{box-shadow:0 8px 22px #e2b64e66,0 0 0 6px #060b15,ins
 .bc{border-radius:24px}
 
 /* chat */
-.chb{border-radius:18px;border-end-start-radius:6px}
+.chb{border-radius:18px;border-end-start-radius:6px;box-shadow:0 2px 8px #0005}
 .chm.me .chb{border-end-start-radius:18px;border-end-end-radius:6px;background:linear-gradient(160deg,#24406b,#1a2c4a);border-color:#3a5a8c}
 .chi{border-radius:18px}
 #chBar input{border-radius:22px}
 #chBar button{border-radius:22px}
+.chrow{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.chm.me .chrow{flex-direction:row-reverse}
+.cha{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px}
+.chwrap{display:flex;flex-direction:column;min-width:0}
+.chm.me .chwrap{align-items:flex-end}
 
 /* map */
 #mapHud{border-radius:22px;background:#0a1322d4;-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border-color:#ffffff26;box-shadow:0 10px 28px #000a}
@@ -1077,16 +1096,19 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
 
   <!-- ارتباطات -->
   <section id="chat" hidden>
-    <div class="eh"><button class="ic g" onclick="screen('home')" aria-label="بازگشت">→</button><h2>ارتباطات</h2></div>
+    <div class="eh"><button class="ic g" onclick="screen('home')" aria-label="بازگشت">→</button><h2>ارتباطات<span id="chDot" class="chdot" title="وضعیت اتصال"></span></h2></div>
     <div class="tabs" id="chTabs"></div>
     <div class="chan" id="chChan" hidden>
       <div class="av">🌍</div>
       <div class="tx"><b>کانال جهانی</b><small id="chCnt">…</small></div>
+      <button class="ghost" onclick="chPick('blocked')">🚫</button>
       <button class="ghost" onclick="chPick('members')">👥 اعضا</button>
     </div>
-    <div class="phead" id="chHead" hidden><button class="ghost" onclick="chatTab('dm')">→</button><b id="chHeadT"></b></div>
+    <div class="phead" id="chHead" hidden><button class="ghost" onclick="chatTab('dm')">→</button><b id="chHeadT"></b><button class="ghost" onclick="chPick('blocked')">🚫</button></div>
     <div class="chclosed" id="chGone" hidden>این کشور دیگر بازیکن ندارد و نمی‌توانید به آن پیام بدهید.</div>
     <div id="chNew" hidden><button class="chnew" onclick="chPick('new')"><i>＋</i> شروع گفتگو</button></div>
+    <input id="chSearch" hidden placeholder="جستجوی گفتگو…" autocomplete="off" oninput="renderThreads()">
+    <button id="chMore" hidden onclick="chatLoadMore()">بارگذاری قدیمی‌تر…</button>
     <div id="chList"></div>
   </section>
 
@@ -4296,6 +4318,7 @@ async function doRoute(session) {
     render();
     screen("home");
     chatBadge();
+    chRTStart();
   } else {
     await loadPick();
     screen("pick");
@@ -4304,9 +4327,10 @@ async function doRoute(session) {
 
 
 /* ---------- ارتباطات: چت جهانی، پیام خصوصی، صندوق اعلان ---------- */
-let chTab = "world", chWith = null, chWN = "", chLast = 0, chTimer = null;
+let chTab = "world", chWith = null, chWN = "", chLast = 0, chOldest = null, chTimer = null;
 // فهرست کشورها (taken = بازیکن دارد). عضو کانال جهانی یعنی کشوری که بازیکن دارد؛ آزاد یا ترک‌شده عضو نیست
-let chCs = [], chCsAt = 0, chPkMode = "";
+let chCs = [], chCsAt = 0, chPkMode = "", chThreadsCache = [], chPending = new Map(), chChannel = null, chRTOk = false;
+const chUid = () => (crypto.randomUUID ? crypto.randomUUID() : "n" + Date.now() + Math.random().toString(16).slice(2));
 const chIsMe = (c) => !!(country && c.code === country.code);
 const chMembers = () => chCs.filter((c) => c.taken || chIsMe(c));
 async function chLoadCs(force) {
@@ -4324,17 +4348,57 @@ function chSyncBar() {
   $("chBar").hidden = !(chTab === "world" || (dm && !gone));
   $("chGone").hidden = !(dm && gone);
 }
+/* ---- بخش اول: اتصال زنده (Realtime) با بازگشت خودکار به polling در صورت قطعی ---- */
+function chDotSet() {
+  const d = $("chDot"); if (!d) return;
+  d.className = "chdot" + (chRTOk ? " ok" : "");
+  d.title = chRTOk ? "اتصال زنده برقرار است" : "اتصال زنده قطع — به‌روزرسانی دوره‌ای فعال است";
+}
+function chRTStart() {
+  if (chChannel) return;
+  chChannel = sb.channel("chat-rt")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (p) => chOnMsg(p.new))
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => chatBadge())
+    .subscribe((status) => {
+      const was = chRTOk;
+      chRTOk = status === "SUBSCRIBED";
+      chDotSet();
+      if (chRTOk) {
+        chatStop(); // Realtime فعال شد؛ polling دستی لازم نیست
+        if (!was && chTab) chatLoad(false); // بعد از قطعی/اتصال اول، هر پیام ازدست‌رفته را بگیر
+      } else if (chTab && !chTimer) {
+        chTimer = setInterval(() => chatLoad(false), 4000); // fallback: اتصال زنده قطع است
+      }
+    });
+}
+function chOnMsg(m) {
+  if (m.client_nonce && chPending.has(m.client_nonce)) { chPending.get(m.client_nonce).remove(); chPending.delete(m.client_nonce); }
+  const mine = country && m.sender_code === country.code;
+  const relevant = (chTab === "world" && m.kind === "world") || (chTab === "dm" && chWith && m.kind === "dm" && (m.sender_code === chWith || m.to_code === chWith));
+  if (relevant && m.id > chLast) {
+    const okMember = !(chTab === "world" && chCs.length) || mine || chMembers().some((c) => c.code === m.sender_code);
+    if (okMember) {
+      chLast = m.id;
+      const near = innerHeight + scrollY >= document.body.scrollHeight - 140;
+      $("chList").append(chRow({ id: m.id, sender_code: m.sender_code, sender_name: m.sender_name, body: m.body, created_at: m.created_at, mine }));
+      if (near) window.scrollTo(0, document.body.scrollHeight);
+    }
+  }
+  if (chTab === "dm" && !chWith && m.kind === "dm") loadThreads();
+  chatBadge();
+}
+/* ---- پیکر (members / شروع گفتگو / مسدودها) ---- */
 function chPick(mode) {
   chPkMode = mode;
-  $("chPkT").textContent = mode === "members" ? "اعضای کانال جهانی" : "شروع گفتگو با…";
+  $("chPkT").textContent = mode === "members" ? "اعضای کانال جهانی" : mode === "blocked" ? "کشورهای مسدودشده" : "شروع گفتگو با…";
   $("chPkQ").value = "";
+  $("chPkQ").hidden = mode === "blocked";
   $("chPk").hidden = false;
-  chPkRender();
-  chLoadCs(true);
+  if (mode === "blocked") chBlockedRender(); else { chPkRender(); chLoadCs(true); }
 }
 function chPkClose() { $("chPk").hidden = true; }
 function chPkRender() {
-  if ($("chPk").hidden) return;
+  if ($("chPk").hidden || chPkMode === "blocked") return;
   const q = $("chPkQ").value.trim(), box = $("chPkL");
   let rows = chMembers();
   if (chPkMode === "new") rows = rows.filter((c) => !chIsMe(c));
@@ -4351,24 +4415,54 @@ function chPkRender() {
     box.append(b);
   });
 }
+async function chBlockedRender() {
+  const box = $("chPkL"); box.replaceChildren();
+  const { data, error } = await sb.rpc("list_blocks");
+  if (error) return chEmpty(box, error.message);
+  if (!data || !data.length) return chEmpty(box, "کشوری مسدود نشده.");
+  data.forEach((row) => {
+    const c = chCs.find((x) => x.code === row.code);
+    const b = document.createElement("div"); b.className = "chi blk";
+    const n = document.createElement("b"); n.textContent = flagOf(row.code) + " " + (c ? c.name_fa : row.code);
+    const u = document.createElement("button"); u.className = "unbk"; u.textContent = "رفع مسدودیت";
+    u.onclick = async () => { u.disabled = true; await sb.rpc("unblock_country", { p_code: row.code }); chBlockedRender(); };
+    b.append(n, u);
+    box.append(b);
+  });
+}
+async function chBlock(code, name) {
+  if (!confirm((name || code) + " مسدود شود؟ پیام‌های بعدی از این کشور دریافت نخواهید کرد.")) return;
+  const { error } = await sb.rpc("block_country", { p_code: code });
+  if (error) return flash(error.message, 2500);
+  flash("مسدود شد", 1500);
+  chatLoad(true);
+}
+async function chReport(id) {
+  if (!confirm("این پیام به مدیران گزارش شود؟")) return;
+  const { error } = await sb.rpc("report_message", { p_message_id: id });
+  flash(error ? error.message : "گزارش ثبت شد", 1800);
+}
 const chTime = (t) => new Date(t).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
-function openChat() { screen("chat"); chatTab(chTab === "inbox" ? "inbox" : "world"); }
+function openChat() { screen("chat"); chRTStart(); chatTab(chTab === "inbox" ? "inbox" : "world"); }
 function chatStop() { clearInterval(chTimer); chTimer = null; }
 async function chatTab(t, w, wn) {
   chatStop();
-  chTab = t; chWith = w || null; chWN = wn || ""; chLast = 0;
+  chTab = t; chWith = w || null; chWN = wn || ""; chLast = 0; chOldest = null;
   $("chTabs").innerHTML = [["world", "🌍", "جهانی"], ["dm", "✉️", "خصوصی"], ["inbox", "🔔", "اعلان‌ها"]]
     .map(([k, i, n]) => '<button class="tab' + (k === t ? " on" : "") + '" onclick="chatTab(\'' + k + '\')">' + i + " " + n + "</button>").join("");
   $("chChan").hidden = t !== "world";
   $("chNew").hidden = !(t === "dm" && !chWith);
   $("chHead").hidden = !(t === "dm" && chWith);
+  $("chSearch").hidden = !(t === "dm" && !chWith);
+  $("chSearch").value = "";
+  $("chMore").hidden = true;
   if (chWith) $("chHeadT").textContent = flagOf(chWith) + " " + chWN;
   chCount(); chSyncBar();
   $("chList").replaceChildren();
   await chLoadCs();
   if (chTab !== t || chWith !== (w || null)) return;
   await chatLoad(true);
-  if (chTab === t && chWith === (w || null)) chTimer = setInterval(() => chatLoad(false), 4000);
+  if (chTab === t && chWith === (w || null) && !chRTOk && !chTimer) chTimer = setInterval(() => chatLoad(false), 4000);
 }
 function chEmpty(box, txt) {
   box.replaceChildren();
@@ -4380,53 +4474,106 @@ async function chatLoad(first) {
   if (chTab === "dm" && !chWith) return loadThreads();
   const t = chTab, w = chWith;
   chLoadCs(); // عضویت کانال را تازه نگه می‌دارد (هر ۶۰ ثانیه)
-  const { data, error } = await sb.rpc("list_chat", { p_kind: t, p_with: w });
-  if (t !== chTab || w !== chWith || error || !data) { if (error && first) flash(error.message, 2500); return; }
-  const mx = data.reduce((a, r) => Math.max(a, r.id), 0);
+  const { data, error } = await sb.rpc("list_chat", { p_kind: t, p_with: w, p_limit: 60 });
+  if (t !== chTab || w !== chWith) return;
+  if (error || !data) { if (first) flash(error ? error.message : "خطا در دریافت پیام‌ها", 2500); return; }
+  const asc = data.slice().sort((a, b) => a.id - b.id);
+  chOldest = asc.length ? asc[0].id : null;
+  $("chMore").hidden = data.length < 60;
+  const mx = asc.reduce((a, r) => Math.max(a, r.id), 0);
   if (!first && mx === chLast) return;
   chLast = mx;
   const near = innerHeight + scrollY >= document.body.scrollHeight - 140;
   const box = $("chList");
   // پیام کشورهایی که دیگر بازیکن ندارند (آزاد یا ترک‌شده) از کانال جهانی دیده نمی‌شود
-  let rows = data;
-  if (t === "world" && chCs.length) { const ok = new Set(chMembers().map((c) => c.code)); rows = data.filter((r) => r.mine || ok.has(r.sender_code)); }
+  let rows = asc;
+  if (t === "world" && chCs.length) { const ok = new Set(chMembers().map((c) => c.code)); rows = asc.filter((r) => r.mine || ok.has(r.sender_code)); }
   if (!rows.length) chEmpty(box, t === "world" ? "هنوز پیامی در کانال نیست؛ اولین نفر باشید." : "پیامی نیست؛ گفتگو را شروع کنید.");
-  else {
-    box.replaceChildren();
-    rows.slice().sort((a, b) => a.id - b.id).forEach((r) => box.append(chRow(r)));
-  }
+  else { box.replaceChildren(); rows.forEach((r) => box.append(chRow(r))); }
   if (first || near) window.scrollTo(0, document.body.scrollHeight);
   chatBadge();
 }
+async function chatLoadMore() {
+  if (chOldest == null) return;
+  const t = chTab, w = chWith, before = chOldest;
+  $("chMore").disabled = true;
+  const { data, error } = await sb.rpc("list_chat", { p_kind: t, p_with: w, p_before_id: before, p_limit: 40 });
+  $("chMore").disabled = false;
+  if (t !== chTab || w !== chWith || error || !data) { if (error) flash(error.message, 2200); return; }
+  if (!data.length) { $("chMore").hidden = true; return; }
+  const asc = data.slice().sort((a, b) => a.id - b.id);
+  chOldest = asc[0].id;
+  $("chMore").hidden = data.length < 40;
+  const box = $("chList"), prevH = document.body.scrollHeight;
+  let rows = asc;
+  if (t === "world" && chCs.length) { const ok = new Set(chMembers().map((c) => c.code)); rows = asc.filter((r) => r.mine || ok.has(r.sender_code)); }
+  const frag = document.createDocumentFragment();
+  rows.forEach((r) => frag.append(chRow(r)));
+  box.prepend(frag);
+  window.scrollTo(0, scrollY + (document.body.scrollHeight - prevH));
+}
 function chRow(r) {
-  const d = document.createElement("div"); d.className = "chm" + (r.mine ? " me" : "");
+  const d = document.createElement("div"); d.className = "chm" + (r.mine ? " me" : "") + (r.pending ? " pending" : "");
+  const rowEl = document.createElement("div"); rowEl.className = "chrow";
+  if (chTab === "world") { const av = document.createElement("div"); av.className = "cha"; av.textContent = flagOf(r.sender_code); rowEl.append(av); }
+  const wrap = document.createElement("div"); wrap.className = "chwrap";
   if (chTab === "world") {
     const h = document.createElement("button"); h.className = "chn";
-    h.textContent = flagOf(r.sender_code) + " " + r.sender_name;
+    h.textContent = r.sender_name;
     if (r.mine) h.disabled = true; else h.onclick = () => chatTab("dm", r.sender_code, r.sender_name);
-    d.append(h);
+    wrap.append(h);
   }
   const b = document.createElement("div"); b.className = "chb"; b.textContent = r.body;
   const t = document.createElement("div"); t.className = "cht"; t.textContent = chTime(r.created_at);
-  d.append(b, t);
+  wrap.append(b, t);
+  if (!r.mine) {
+    const act = document.createElement("div"); act.className = "chact";
+    const rep = document.createElement("button"); rep.textContent = "🚩 گزارش"; rep.onclick = () => chReport(r.id);
+    const blk = document.createElement("button"); blk.textContent = "🚫 مسدود"; blk.onclick = () => chBlock(r.sender_code, r.sender_name);
+    act.append(rep, blk); wrap.append(act);
+  }
+  rowEl.append(wrap); d.append(rowEl);
   return d;
 }
 async function chatSend() {
   const i = $("chIn"), b = i.value.trim();
-  if (!b) return;
-  $("chSend").disabled = true;
-  const { error } = await sb.rpc("send_chat", { p_kind: chTab, p_to: chWith, p_body: b });
-  $("chSend").disabled = false;
-  if (error) return flash(error.message, 2500);
+  if (!b || !country) return;
+  const nonce = chUid();
   i.value = "";
-  chatLoad(true);
+  $("chSend").disabled = true;
+  const el = chRow({ id: "tmp:" + nonce, sender_code: country.code, sender_name: country.name, body: b, created_at: new Date().toISOString(), mine: true, pending: true });
+  $("chList").append(el);
+  chPending.set(nonce, el);
+  window.scrollTo(0, document.body.scrollHeight);
+  let error;
+  try { ({ error } = await sb.rpc("send_chat", { p_kind: chTab, p_to: chWith, p_body: b, p_client_id: nonce })); }
+  catch (e) { error = { message: "اتصال اینترنت را بررسی کنید" }; }
+  $("chSend").disabled = false;
+  if (error) {
+    chPending.delete(nonce);
+    el.classList.remove("pending"); el.classList.add("failed");
+    el.querySelector(".cht").textContent = "ناموفق";
+    const retry = document.createElement("button"); retry.className = "ghost"; retry.textContent = "تلاش دوباره";
+    retry.onclick = () => { el.remove(); i.value = b; chatSend(); };
+    el.querySelector(".chwrap").append(retry);
+    return flash(error.message, 2500);
+  }
+  if (!chRTOk) { chPending.delete(nonce); chatLoad(true); }
 }
 $("chIn").addEventListener("keydown", (e) => { if (e.key === "Enter") chatSend(); });
 async function loadThreads() {
   const { data, error } = await sb.rpc("list_dm_threads");
-  if (chTab !== "dm" || chWith || error || !data) return;
-  const box = $("chList");
-  if (!data.length) return chEmpty(box, "هنوز گفتگویی ندارید. با دکمه‌ی «＋ شروع گفتگو» به یک کشور پیام بدهید.");
+  if (chTab !== "dm" || chWith) return;
+  if (error || !data) { if (error) flash(error.message, 2200); return; }
+  chThreadsCache = data;
+  renderThreads();
+}
+function renderThreads() {
+  if (chTab !== "dm" || chWith) return;
+  const box = $("chList"), q = ($("chSearch").value || "").trim();
+  if (!chThreadsCache.length) return chEmpty(box, "هنوز گفتگویی ندارید. با دکمه‌ی «＋ شروع گفتگو» به یک کشور پیام بدهید.");
+  const data = q ? chThreadsCache.filter((x) => (x.name || "").includes(q)) : chThreadsCache;
+  if (!data.length) return chEmpty(box, "گفتگویی با این نام پیدا نشد.");
   box.replaceChildren();
   data.forEach((x) => {
     const b = document.createElement("button"); b.className = "chi" + (x.unread ? " new" : "");
@@ -4440,7 +4587,8 @@ async function loadThreads() {
 }
 async function loadInbox() {
   const { data, error } = await sb.rpc("list_inbox");
-  if (chTab !== "inbox" || error || !data) return;
+  if (chTab !== "inbox") return;
+  if (error || !data) { if (error) flash(error.message, 2200); return; }
   const box = $("chList");
   if (!data.length) return chEmpty(box, "اعلانی ندارید.");
   box.replaceChildren();
@@ -4456,7 +4604,8 @@ async function loadInbox() {
 }
 async function chatBadge() {
   if (!country) return;
-  const { data } = await sb.rpc("chat_badge");
+  const { data, error } = await sb.rpc("chat_badge");
+  if (error) return;
   const r = data && data[0];
   if (!r) return;
   const n = Number(r.world) + Number(r.inbox), e = $("chBdg");
