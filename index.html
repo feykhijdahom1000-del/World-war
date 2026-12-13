@@ -325,7 +325,7 @@ nav button i{position:relative}
 .chm.me{align-items:flex-end}
 .chn{width:auto;margin:0 0 3px;padding:0;background:none;color:var(--gold);font-size:13px;font-weight:700}
 .chn:disabled{color:var(--mut)}
-.chb{max-width:82%;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);line-height:1.8;word-break:break-word;white-space:pre-wrap}
+.chb{max-width:100%;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);line-height:1.8;word-break:break-word;white-space:pre-wrap}
 .chm.me .chb{background:#1d2b44;border-color:#2c4468}
 .cht{color:var(--mut);font-size:11px;margin-top:2px}
 .chi{display:block;width:100%;text-align:start;margin:0 0 10px;padding:12px 14px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;font-weight:400;line-height:1.7}
@@ -485,7 +485,38 @@ input:not([type=checkbox]):focus-visible,textarea:focus-visible{outline:0}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .wrap>section:not([hidden]){animation:scrIn .32s ease-out}
 #sheet:not([hidden]),#mapSheet:not([hidden]),#resSheet:not([hidden]),#cm:not([hidden]) .cmbox{animation:sheetUp .3s var(--ease)}
-#boot>div:first-child,#dlOv .dlic{animation:bob 2.8s ease-in-out infinite}
+.boottank,#dlOv .dlic{animation:bob 2.8s ease-in-out infinite}
+
+/* ===== صفحه‌ی لودینگ حماسی ===== */
+.bootwrap{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;text-align:center;padding:24px;background:
+    radial-gradient(60% 40% at 50% 18%,#5a1c1c55,transparent 70%),
+    radial-gradient(90% 60% at 50% 100%,#1a2c4a,#060d1a 60%)}
+.bootbg{position:absolute;inset:0;z-index:0;overflow:hidden;opacity:.55}
+.bootbg i{position:absolute;bottom:-40px;border-radius:50%;filter:blur(9px);background:radial-gradient(circle,#cfcfcf55,#cfcfcf00 70%);width:120px;height:120px;animation:bootSmoke 7s ease-in infinite}
+.bootbg i:nth-child(1){left:18%;animation-delay:0s}
+.bootbg i:nth-child(2){left:52%;width:90px;height:90px;animation-delay:2.2s}
+.bootbg i:nth-child(3){left:76%;width:140px;height:140px;animation-delay:4.1s}
+@keyframes bootSmoke{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.6}100%{transform:translateY(-320px) scale(1.5);opacity:0}}
+.bootradar{position:absolute;top:50%;left:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;border:1px solid #e2b64e2e;z-index:0;overflow:hidden}
+.bootradar::before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,#e2b64e00,#e2b64e55 18deg,#e2b64e00 40deg);animation:bootSpin 2.6s linear infinite}
+.bootradar::after{content:"";position:absolute;inset:34px;border-radius:50%;border:1px dashed #e2b64e22}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+.boottank{position:relative;z-index:1;filter:drop-shadow(0 10px 18px #000a)}
+.boottank .tank-tread circle{animation:bootTread .5s linear infinite}
+@keyframes bootTread{0%{r:4}50%{r:2.2}100%{r:4}}
+.boottitle{position:relative;z-index:1;margin:0;font-size:26px;letter-spacing:4px;color:#f3e3bb;text-shadow:0 0 18px #e2b64e88,0 2px 0 #000}
+.boottitle span{color:var(--gold);text-shadow:0 0 22px #e2b64ecc}
+.bootbarwrap{position:relative;z-index:1;width:100%;max-width:300px}
+.bootbar{height:14px;border-radius:9px;background:#ffffff14;border:1px solid #e2b64e2c;overflow:hidden;box-shadow:inset 0 1px 4px #0009}
+.bootbar i{display:block;height:100%;width:6%;border-radius:9px;background:linear-gradient(90deg,#8a6a22,#f0cf6a 60%,#fff6d8);position:relative;transition:width .45s ease-out;box-shadow:0 0 12px #f0cf6a99}
+.bootbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffaa 50%,transparent 70%);background-size:200% 100%;animation:bootShine 1.6s linear infinite}
+@keyframes bootShine{from{background-position:140% 0}to{background-position:-40% 0}}
+.bootstat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mut)}
+.bootstat b{color:var(--gold);font-weight:800;direction:ltr}
+#boot.err .bootbg,#boot.err .bootradar,#boot.err .boottank{opacity:.25;animation-play-state:paused}
+#boot.err .bootstat b{display:none}
+#boot.err .bootstat span{color:var(--err)}
+#boot.err .bootbar i{background:linear-gradient(90deg,#5a2222,#a44)}
 
 /* home */
 .flag{border-width:2px;box-shadow:0 0 0 3px var(--gold),0 0 0 7px #e2b64e22,0 10px 24px #000b}
@@ -575,10 +606,10 @@ nav button[data-t=home].on{box-shadow:0 8px 22px #e2b64e66,0 0 0 6px #060b15,ins
 .chi{border-radius:18px}
 #chBar input{border-radius:22px}
 #chBar button{border-radius:22px}
-.chrow{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.chrow{display:flex;gap:8px;align-items:flex-end;max-width:82%;min-width:0}
 .chm.me .chrow{flex-direction:row-reverse}
 .cha{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px}
-.chwrap{display:flex;flex-direction:column;min-width:0}
+.chwrap{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
 .chm.me .chwrap{align-items:flex-end}
 
 /* map */
@@ -836,7 +867,7 @@ nav button[data-t=home].on{box-shadow:0 8px 22px #e2b64e66,0 0 0 6px #060b15,ins
 </head>
 <body>
 <script>
-(function(){var g=function(i){return document.getElementById(i)},show=function(t){var b=g("boot"),x=g("bootT");if(b&&!b.hidden&&x){x.textContent=t;x.style.direction="ltr";var k=g("bootBtn");if(k)k.hidden=false}};
+(function(){var g=function(i){return document.getElementById(i)},show=function(t){var b=g("boot"),x=g("bootT");if(b&&!b.hidden&&x){x.textContent=t;x.style.direction="ltr";b.classList.add("err");var k=g("bootBtn");if(k)k.hidden=false}};
 addEventListener("error",function(e){var t=e.target;show(t&&t.src?"LOAD FAIL: "+t.src:"JS ERROR: "+(e.message||"")+" @"+(e.lineno||""))},true);
 addEventListener("unhandledrejection",function(e){show("PROMISE: "+((e.reason&&e.reason.message)||e.reason))});
 setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s): check VPN/network or Supabase")},20000)})();
@@ -853,7 +884,29 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
       <button id="dlSkip" class="ghost" onclick="dlSkip()">بعداً</button>
     </div>
   </div>
-  <div id="boot" style="text-align:center;padding:90px 0"><div style="font-size:44px">🌍</div><p class="lbl" id="bootT">در حال ورود…</p><button id="bootBtn" class="ghost" hidden onclick="boot()">تلاش دوباره</button></div>
+  <div id="boot" class="bootwrap">
+    <div class="bootbg"><i></i><i></i><i></i></div>
+    <div class="bootradar"></div>
+    <div class="boottank" aria-hidden="true">
+      <svg viewBox="0 0 120 70" width="104" height="60">
+        <rect x="18" y="40" width="84" height="18" rx="4" fill="#d4a73a"/>
+        <rect x="28" y="23" width="46" height="18" rx="3" fill="#e2b64e"/>
+        <rect x="66" y="27" width="48" height="7" rx="3" fill="#c79a34"/>
+        <g class="tank-tread">
+          <circle cx="34" cy="58" r="4" fill="#1b1405"/>
+          <circle cx="54" cy="58" r="4" fill="#1b1405"/>
+          <circle cx="74" cy="58" r="4" fill="#1b1405"/>
+          <circle cx="94" cy="58" r="4" fill="#1b1405"/>
+        </g>
+      </svg>
+    </div>
+    <h1 class="boottitle">WORLD <span>WAR</span></h1>
+    <div class="bootbarwrap">
+      <div class="bootbar"><i id="bootBar"></i></div>
+      <div class="bootstat"><b id="bootPct">۶٪</b><span id="bootT">در حال ورود…</span></div>
+    </div>
+    <button id="bootBtn" class="ghost" hidden onclick="boot()">تلاش دوباره</button>
+  </div>
 
     <!-- ۲. انتخاب کشور -->
   <section id="pick" hidden>
@@ -2245,6 +2298,7 @@ function closeMapSheet() {
 }
 
 function screen(n) {
+  if (!$("boot").hidden) bootFXStop();
   $("boot").hidden = true;
   for (const s of ["pick", "home", "shop", "worldmap", "eco", "inf", "army", "vip", "ref", "cart", "pay", "chat", "war"]) $(s).hidden = s !== n;
   $("nav").hidden = !country || n !== "home" && n !== "shop" && n !== "worldmap" && n !== "eco" && n !== "inf" && n !== "army" && n !== "vip" && n !== "ref" && n !== "cart" && n !== "pay" && n !== "chat" && n !== "war";
@@ -4301,7 +4355,7 @@ async function doRoute(session) {
   let ok = false;
   for (let i = 0; i < 3 && !ok; i++) { if (i) await sleep(1200 * i); ok = await loadCountry(); }
   if (!ok) {
-    if (!$("boot").hidden) { $("bootT").textContent = "دریافت اطلاعات ناموفق بود. اینترنت/VPN را بررسی کنید."; $("bootBtn").hidden = false; }
+    if (!$("boot").hidden) { $("bootT").textContent = "دریافت اطلاعات ناموفق بود. اینترنت/VPN را بررسی کنید."; $("bootBtn").hidden = false; $("boot").classList.add("err"); }
     return;
   }
   msg("");
@@ -4622,9 +4676,33 @@ async function loginLoop() {
   return r;
 }
 // ورود تازه با تلگرام (برای اجرای بن). تا پایان ورود، صفحه‌ی «در حال ورود» دیده می‌شود نه انتخاب کشور
+/* ---------- جلوه‌های صفحه‌ی لودینگ (شعارهای حماسی + نوار پیشرفت شبیه‌سازی‌شده) ---------- */
+const bootCaps = ["بسیج نیروها…", "آماده‌سازی نقشه‌ی نبرد…", "رمزگشایی پیام‌های فرماندهی…", "استقرار ستون‌های زرهی…", "هماهنگی با ستاد مرکزی…", "در حال ورود…"];
+let bootCapI = 0, bootCapTimer = null, bootPctTimer = null, bootPct = 6;
+function bootErr() { const b = $("boot"); return !!(b && b.classList.contains("err")); }
+function bootFXStart() {
+  $("boot").classList.remove("err");
+  if (bootCapTimer) return;
+  bootCapI = 0; bootPct = 6;
+  const cap = $("bootT"), bar = $("bootBar"), pctEl = $("bootPct");
+  const step = () => { if (bootErr()) return; cap.style.direction = ""; cap.textContent = bootCaps[bootCapI % bootCaps.length]; bootCapI++; };
+  step();
+  bootCapTimer = setInterval(step, 1700);
+  bootPctTimer = setInterval(() => {
+    if (bootErr()) return;
+    bootPct = Math.min(92, bootPct + (92 - bootPct) * 0.1 + 0.6);
+    bar.style.width = bootPct + "%";
+    pctEl.textContent = faNum(Math.round(bootPct)) + "٪";
+  }, 450);
+}
+function bootFXStop() {
+  clearInterval(bootCapTimer); bootCapTimer = null;
+  clearInterval(bootPctTimer); bootPctTimer = null;
+  const bar = $("bootBar"); if (bar) bar.style.width = "100%";
+}
 async function boot() {
   booting = true; authed = false;
-  $("bootBtn").hidden = true; $("bootT").textContent = "در حال ورود…"; $("boot").hidden = false;
+  $("bootBtn").hidden = true; $("boot").hidden = false; bootFXStart();
   // ۱) اول نشست ذخیره‌شده را امتحان کن. initData تلگرام وقتی بازی از حالت پس‌زمینه برمی‌گردد
   //    ممکن است قدیمی/منقضی باشد و ورود تازه رد شود؛ این‌جا نباید بازیکن به انتخاب کشور برود.
   try {
@@ -4645,7 +4723,7 @@ async function boot() {
   const r = await loginLoop();
   booting = false;
   if (r === true || r === "blocked") return; // در حالت true، onAuthStateChange صفحه را نشان می‌دهد
-  $("bootT").textContent = "ورود انجام نشد. اگر مشکل ادامه داشت، بازی را دوباره از داخل ربات باز کنید."; $("bootBtn").hidden = false;
+  $("bootT").textContent = "ورود انجام نشد. اگر مشکل ادامه داشت، بازی را دوباره از داخل ربات باز کنید."; $("bootBtn").hidden = false; $("boot").classList.add("err");
 }
 
 if (!TG) {
