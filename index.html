@@ -59,6 +59,26 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #sheet .stats{margin-top:10px;padding-top:10px}
 #sheet .stats b{font-size:18px}
 #sheet .perk{color:var(--mut);font-size:13px;margin:10px 0 4px}
+/* ===== cinematic battlefield loading screen ===== */
+#boot.bootwrap{isolation:isolate;min-height:100svh;gap:22px;padding:32px 22px;background:#080d13;justify-content:flex-end;padding-bottom:clamp(70px,12vh,130px)}
+.bootcinema{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#101820}
+.bootcinema svg{width:100%;height:100%;display:block;object-fit:cover;animation:cinemaDrift 24s ease-in-out infinite alternate;transform:scale(1.04)}
+.bootcinema:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05090d55 0%,transparent 35%,#05090d22 55%,#05090ddd 100%),linear-gradient(90deg,#05090d88,transparent 35%,transparent 65%,#05090d88);}
+.bootbg{z-index:0;opacity:.65;pointer-events:none;mix-blend-mode:screen}
+.bootbg i{background:radial-gradient(circle,#d8d1c655,#b8b2aa00 70%);filter:blur(18px);width:230px;height:230px}
+.bootradar,.bootglobe,.boottank{display:none!important}
+.boottitle{font-size:clamp(32px,5vw,58px);letter-spacing:.22em;font-weight:900;color:#f5eee4;text-shadow:0 3px 4px #000,0 0 30px #e0a96b66;margin-bottom:4px}
+.boottitle span{color:#e6b978;text-shadow:0 0 25px #e6a45c99}
+.bootbarwrap{max-width:390px}
+.bootbar{height:5px;border:0;border-radius:0;background:#ffffff30;box-shadow:0 1px 5px #0009}
+.bootbar i{border-radius:0;background:linear-gradient(90deg,#9b653b,#f0c68d);box-shadow:0 0 16px #f0c68d99}
+.bootstat{color:#ded6cb;letter-spacing:.08em;text-shadow:0 2px 4px #000;font-size:12px}
+.bootstat b{color:#f0c68d}
+#bootBtn{z-index:2}
+@keyframes cinemaDrift{from{transform:scale(1.04) translateX(-.4%)}to{transform:scale(1.12) translateX(.7%)}}
+@media(max-width:600px){#boot.bootwrap{padding-bottom:clamp(60px,10vh,100px)}.boottitle{letter-spacing:.14em}.bootcinema svg{width:150%;max-width:none;margin-left:-25%}}
+@media(prefers-reduced-motion:reduce){.bootcinema svg{animation:none}}
+
 /* home */
 .top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .top .sp{flex:1}
@@ -532,6 +552,26 @@ input:not([type=checkbox]):focus-visible,textarea:focus-visible{outline:0}
 @media (max-width:380px){.bootglobe{width:128px;height:128px;flex-basis:128px}.bootradar{width:230px;height:230px;margin:-115px 0 0 -115px}}
 @media (prefers-reduced-motion:reduce){.bootbg i,.bootradar::before,.bootglobe::before,.boottank .tank-tread circle,.bootbar i::after{animation:none!important}}
 
+/* ===== cinematic battlefield loading screen ===== */
+#boot.bootwrap{isolation:isolate;min-height:100svh;gap:22px;padding:32px 22px;background:#080d13;justify-content:flex-end;padding-bottom:clamp(70px,12vh,130px)}
+.bootcinema{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#101820}
+.bootcinema svg{width:100%;height:100%;display:block;object-fit:cover;animation:cinemaDrift 24s ease-in-out infinite alternate;transform:scale(1.04)}
+.bootcinema:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05090d55 0%,transparent 35%,#05090d22 55%,#05090ddd 100%),linear-gradient(90deg,#05090d88,transparent 35%,transparent 65%,#05090d88);}
+.bootbg{z-index:0;opacity:.65;pointer-events:none;mix-blend-mode:screen}
+.bootbg i{background:radial-gradient(circle,#d8d1c655,#b8b2aa00 70%);filter:blur(18px);width:230px;height:230px}
+.bootradar,.bootglobe,.boottank{display:none!important}
+.boottitle{font-size:clamp(32px,5vw,58px);letter-spacing:.22em;font-weight:900;color:#f5eee4;text-shadow:0 3px 4px #000,0 0 30px #e0a96b66;margin-bottom:4px}
+.boottitle span{color:#e6b978;text-shadow:0 0 25px #e6a45c99}
+.bootbarwrap{max-width:390px}
+.bootbar{height:5px;border:0;border-radius:0;background:#ffffff30;box-shadow:0 1px 5px #0009}
+.bootbar i{border-radius:0;background:linear-gradient(90deg,#9b653b,#f0c68d);box-shadow:0 0 16px #f0c68d99}
+.bootstat{color:#ded6cb;letter-spacing:.08em;text-shadow:0 2px 4px #000;font-size:12px}
+.bootstat b{color:#f0c68d}
+#bootBtn{z-index:2}
+@keyframes cinemaDrift{from{transform:scale(1.04) translateX(-.4%)}to{transform:scale(1.12) translateX(.7%)}}
+@media(max-width:600px){#boot.bootwrap{padding-bottom:clamp(60px,10vh,100px)}.boottitle{letter-spacing:.14em}.bootcinema svg{width:150%;max-width:none;margin-left:-25%}}
+@media(prefers-reduced-motion:reduce){.bootcinema svg{animation:none}}
+
 /* home */
 .flag{border-width:2px;box-shadow:0 0 0 3px var(--gold),0 0 0 7px #e2b64e22,0 10px 24px #000b}
 .main{border-radius:30px;box-shadow:0 22px 50px #000b,inset 0 1px 0 #ffffff30,inset 0 0 0 1px #e2b64e14}
@@ -900,21 +940,40 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
   </div>
   <div id="boot" class="bootwrap">
     <div class="bootbg"><i></i><i></i><i></i></div>
-    <div class="bootradar" aria-hidden="true"></div>
-    <div class="bootglobe" aria-hidden="true"><i></i><b></b></div>
-    <div class="boottank" aria-hidden="true">
-      <svg viewBox="0 0 120 70" width="104" height="60">
-        <rect x="18" y="40" width="84" height="18" rx="4" fill="#d4a73a"/>
-        <rect x="28" y="23" width="46" height="18" rx="3" fill="#e2b64e"/>
-        <rect x="66" y="27" width="48" height="7" rx="3" fill="#c79a34"/>
-        <g class="tank-tread">
-          <circle cx="34" cy="58" r="4" fill="#1b1405"/>
-          <circle cx="54" cy="58" r="4" fill="#1b1405"/>
-          <circle cx="74" cy="58" r="4" fill="#1b1405"/>
-          <circle cx="94" cy="58" r="4" fill="#1b1405"/>
+    <div class="bootcinema" aria-hidden="true">
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="warSky" x2="0" y2="1"><stop stop-color="#111c2a"/><stop offset=".48" stop-color="#4b4540"/><stop offset=".72" stop-color="#a36a42"/><stop offset="1" stop-color="#17191b"/></linearGradient>
+          <radialGradient id="warSun"><stop stop-color="#ffd7a0" stop-opacity=".9"/><stop offset=".28" stop-color="#e5a36d" stop-opacity=".38"/><stop offset="1" stop-color="#e5a36d" stop-opacity="0"/></radialGradient>
+          <linearGradient id="warGround" x2="0" y2="1"><stop stop-color="#38332e"/><stop offset="1" stop-color="#090d12"/></linearGradient>
+          <linearGradient id="warBeam"><stop stop-color="#f9d6a0" stop-opacity=".22"/><stop offset="1" stop-color="#f9d6a0" stop-opacity="0"/></linearGradient>
+          <filter id="warBlur"><feGaussianBlur stdDeviation="22"/></filter>
+          <filter id="warSoft"><feGaussianBlur stdDeviation="5"/></filter>
+          <filter id="warGrain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values=".5 0 0 0 .1 .5 0 0 0 .1 .5 0 0 0 .1 0 0 0 .12 0"/></filter>
+        </defs>
+        <rect width="1600" height="900" fill="url(#warSky)"/>
+        <ellipse cx="1050" cy="470" rx="490" ry="300" fill="url(#warSun)"/>
+        <g fill="#d3b39a" opacity=".18" filter="url(#warBlur)"><path d="M0 350Q260 210 520 350T1050 320T1600 280V620H0Z"/><path d="M0 500Q350 360 720 470T1600 410V700H0Z"/></g>
+        <path d="M0 600L160 540 270 575 390 500 520 570 650 490 770 560 900 470 1030 555 1160 485 1300 555 1440 475 1600 535V900H0Z" fill="#252a2b"/>
+        <g fill="#171c20" opacity=".96">
+          <path d="M0 510h100v-92h34v92h18V455h42v55h45v-130h26v-34h18v34h16v130h50v-76h36v76h42v-112h24v-45h14v45h20v112h60v-65h34v65h70v-145h24v-36h16v36h24v145h70v-90h36v90h60v-120h26v-32h18v32h20v120h65v-76h42v76h40v-150h28v-38h18v38h22v150h75v-92h34v92h55v-125h26v-44h16v44h24v125h80v-70h40v70h80v390H0Z"/>
+          <path d="M140 510l22-70 22 70m188 0 20-94 24 94m238 0 25-118 26 118m258 0 22-90 22 90m270 0 24-105 24 105" fill="#0e1419"/>
         </g>
+        <g opacity=".38" fill="#d9a078" filter="url(#warSoft)"><path d="M210 530Q130 390 250 310Q340 250 300 180Q420 270 355 390Q330 460 390 530Z"/><path d="M980 520Q900 390 1010 290Q1080 230 1050 150Q1170 260 1110 390Q1080 460 1160 520Z"/><path d="M1320 540Q1270 440 1360 350Q1430 290 1400 230Q1500 330 1470 430Q1450 490 1510 540Z"/></g>
+        <path d="M0 635Q350 600 700 650T1600 620V900H0Z" fill="url(#warGround)"/>
+        <path d="M780 900L1030 635 1110 635 980 900Z" fill="url(#warBeam)" opacity=".55"/>
+        <g fill="#0b1014" stroke="#34332e" stroke-width="5" transform="translate(920 625)">
+          <path d="M-190 100Q-180 62-130 58H100Q160 62 175 100L150 132H-160Z"/>
+          <path d="M-100 58L-65 5H55L105 58Z"/><path d="M5 10L160 -8 164 5 35 27Z"/>
+          <path d="M-145 105H130" fill="none" stroke="#8a7654" stroke-width="3"/>
+          <g fill="#171b1c" stroke="#72634b" stroke-width="4"><circle cx="-112" cy="105" r="19"/><circle cx="-55" cy="105" r="19"/><circle cx="5" cy="105" r="19"/><circle cx="65" cy="105" r="19"/><circle cx="120" cy="105" r="19"/></g>
+        </g>
+        <g fill="#e6b78c" opacity=".45" filter="url(#warBlur)"><ellipse cx="450" cy="690" rx="230" ry="26"/><ellipse cx="1260" cy="730" rx="260" ry="30"/></g>
+        <rect width="1600" height="900" filter="url(#warGrain)" opacity=".18"/>
+        <rect width="1600" height="900" fill="none" stroke="#05080b" stroke-width="100" opacity=".62"/>
       </svg>
     </div>
+    <div class="bootradar" aria-hidden="true"></div>
     <h1 class="boottitle">WORLD <span>WAR</span></h1>
     <div class="bootbarwrap">
       <div class="bootbar"><i id="bootBar"></i></div>
