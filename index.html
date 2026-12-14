@@ -971,6 +971,71 @@ nav button[data-t=home].on{box-shadow:0 8px 22px #e2b64e66,0 0 0 6px #060b15,ins
 /* hidden attribute must win over the fixed chat composer display rule */
 #chBar[hidden]{display:none!important}
 
+
+/* ===== اقتصاد: بازطراحی ظاهری مطابق مرجع تصویری؛ بدون تغییر منطق ===== */
+#eco{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+#eco .eh{margin:2px 0 16px;justify-content:flex-start}
+#eco .eh h2{font-size:27px;font-weight:850;letter-spacing:-.3px;background:linear-gradient(90deg,#fff3c7,#e2b64e);-webkit-background-clip:text;background-clip:text;color:transparent}
+#eco .eh .ic{width:42px;height:42px;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff25;color:#e8c66c}
+#eco .ecard{position:relative;overflow:hidden;padding:18px 16px 16px;border-radius:27px;border:1.5px solid #c9a34d;background:linear-gradient(145deg,#1b202cF2 0%,#141925F5 55%,#191d29F2 100%);-webkit-backdrop-filter:blur(20px) saturate(135%);backdrop-filter:blur(20px) saturate(135%);box-shadow:0 12px 30px #0008,inset 0 1px 0 #fff2,inset 0 0 24px #d4a73a0b}
+#eco .ecard:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,#e5c46b,#a77b2d,transparent);opacity:.8}
+#eco .ecard>.lbl{display:block;text-align:right;font-size:16px;font-weight:650;color:#b8c0ce}
+#eco .ebig{display:flex;align-items:flex-end;justify-content:flex-start;gap:8px;margin:0 0 16px;min-height:54px}
+#eco .ebig b{font-size:42px;line-height:1.1;font-weight:850;color:#55d7ae;text-shadow:0 0 20px #43e0a022}
+#eco .ebig small{font-size:15px;color:#c0c6d2;padding-bottom:4px}
+#eco .e2{gap:10px}
+#eco .eb{min-width:0;padding:13px 14px;border-radius:18px;background:linear-gradient(145deg,#0d121dcc,#171c29dd);border:1px solid #ffffff18;box-shadow:inset 0 1px 0 #ffffff0b}
+#eco .eb .lbl{font-size:14px;color:#aeb8c8}
+#eco .eb b{font-size:23px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eco .eb b.grn{color:#55d7ae}
+#eco .eb:has(#ePw){grid-column:1/-1!important;position:relative;padding:14px 16px 13px;border-color:#ffffff20;background:linear-gradient(120deg,#101725,#1b2230)}
+#eco .eb:has(#ePw) .lbl{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#e2e7ef}
+#eco .eb:has(#ePw) .lbl:after{content:"⚡";order:-1;color:#e3b94f}
+#eco #ePw{font-size:23px;color:#5bd9b2!important}
+#eco .tabs{gap:9px;padding:16px 0 8px}
+#eco .tab{min-width:82px;padding:9px 13px;border-radius:17px;border:1px solid #b9933e99;background:#252331;color:#e8d9ad;box-shadow:inset 0 1px 0 #ffffff12}
+#eco .tab span{font-size:14px;font-weight:750}
+#eco .tab small{font-size:12px;color:#b9ad8b}
+#eco .tab.on{background:linear-gradient(145deg,#f1d078,#c99a35);border-color:#f5d982;color:#211805;box-shadow:0 5px 16px #d4a73a30}
+#eco .tab.on small{color:#49350d}
+#eco .sortrow{justify-content:flex-start;gap:7px;margin:8px 0 14px}
+#eco .sortrow>.lbl{font-size:14px;color:#aeb7c6}
+#eco .sc{padding:7px 13px;border-radius:18px;border:1px solid #b9933e99;background:#171c29;color:#d8c99e;font-size:13px}
+#eco .sc.on{background:#d4a73a2e;color:#f2d27b;border-color:#e0b84f;box-shadow:inset 0 0 0 1px #e0b84f22}
+#eco .syn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:15px;border-radius:24px;background:linear-gradient(145deg,#1b202d,#131925);border:1px solid #ffffff28;box-shadow:0 10px 24px #0007,inset 0 1px 0 #ffffff12}
+#eco .syn h3{grid-column:1/-1;margin:0 0 2px;font-size:17px;color:#f0f2f6}
+#eco .sr{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 34px;grid-template-areas:"name count" "bar bar";gap:7px 8px;padding:12px;border:1px solid #ffffff17;border-radius:17px;background:linear-gradient(145deg,#202634,#171d2a);border-top:1px solid #ffffff17}
+#eco .sr span{grid-area:name;width:auto;font-size:14px;font-weight:700;color:#e3e7ef}
+#eco .sr small{grid-area:count;width:auto;text-align:left;color:#aeb8c8;font-size:12px}
+#eco .sr i{grid-area:bar;width:100%;height:7px;background:#ffffff17}
+#eco .sr u{background:linear-gradient(90deg,#b88932,#f1d078);box-shadow:0 0 10px #d4a73a35}
+#eco #eList{margin-top:14px}
+#eco .bc{position:relative;overflow:hidden;margin:0 0 13px;padding:15px;border-radius:23px;border:1px dashed #7d8798a0;background:linear-gradient(145deg,#191e29f5,#111722f5);box-shadow:0 9px 22px #0006,inset 0 1px 0 #ffffff10}
+#eco .bc:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ffffff28,transparent)}
+#eco .bh{gap:11px}
+#eco .eic{width:54px;height:54px;border-radius:17px;background:linear-gradient(145deg,#ffffff18,#d4a73a12);border:1px solid #ffffff25;box-shadow:inset 0 1px 0 #ffffff20;font-size:27px}
+#eco .bt b{font-size:18px;font-weight:800;color:#f0f2f6}
+#eco .dots{gap:4px;margin-top:7px}
+#eco .dots i{width:16px;height:6px;border-radius:5px;background:#ffffff20}
+#eco .dots i.on{background:#d8b456;box-shadow:0 0 8px #d8b45655}
+#eco .bi{min-width:88px;text-align:left}
+#eco .bi b{font-size:20px;color:#57d3ae}
+#eco .bi small{font-size:13px;color:#aab4c3}
+#eco .chips{gap:7px;margin:12px 0}
+#eco .chp{padding:6px 10px;border-radius:15px;background:#252936;border:1px solid #ffffff18;color:#cbd2de;font-size:12px}
+#eco .chp.g{color:#65dcb6;border-color:#43cda355;background:#17312f66}
+#eco .chp.r{color:#ff9292;border-color:#ff8a8a55;background:#3a202766}
+#eco .bc .buy,#eco .bc .up{width:100%;min-height:49px;margin-top:3px;border-radius:15px;font-size:15px;font-weight:800;background:linear-gradient(145deg,#f0d17a,#c99a35);color:#241b08;border:1px solid #f1d47c;box-shadow:0 5px 15px #d4a73a24}
+#eco .bc .buy.poor{background:linear-gradient(145deg,#6a3337,#392126);border-color:#a95c62;color:#ffb1b1}
+#eco .bc .up{background:#252b38;border:1px solid #ffffff26;color:#aeb8c8;box-shadow:none}
+#eco .tmr{margin:12px 0 8px}
+#eco .tmr small{color:#aeb8c8}
+#eco .tmr b{font-size:30px;color:#e8c66c}
+#eco .pgb{background:#ffffff19}
+#eco .pg{background:linear-gradient(90deg,#c18e2e,#f1d47c)}
+#eco #eMsg{padding:8px 10px;color:#aab4c3}
+@media(max-width:380px){#eco .ebig b{font-size:35px}#eco .eb b{font-size:19px}#eco .syn{padding:11px;gap:7px}#eco .sr{padding:9px}#eco .sr span{font-size:13px}}
+
 </style>
 
 <style id="dashboard-reference-match">
@@ -1083,6 +1148,35 @@ body.home-screen {
 @media(max-width:600px) { body.home-screen {background-attachment:scroll !important;background-position:center top !important} }
 </style>
 
+
+<style id="command-room-background-scope-fix">
+/* Keep the command-room artwork INSIDE the main dashboard card only. */
+html, body, body.home-screen, .wrap {
+  background-color:#050b16 !important;
+  background-image:none !important;
+  background-attachment:initial !important;
+}
+#home { background:transparent !important; }
+#home .main {
+  position:relative !important; isolation:isolate !important; overflow:hidden !important;
+  background-color:rgba(5,12,22,.20) !important;
+  background-image:linear-gradient(180deg,rgba(3,8,17,.18),rgba(3,8,17,.34)),var(--command-room-bg) !important;
+  background-position:center center !important; background-size:cover !important; background-repeat:no-repeat !important;
+  border:1px solid rgba(226,237,255,.40) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+#home .main::before {
+  content:"" !important; display:block !important; position:absolute !important; inset:0 !important; z-index:0 !important; pointer-events:none !important;
+  background:linear-gradient(180deg,rgba(4,10,18,.05),rgba(4,10,18,.22)) !important;
+}
+#home .main > * { position:relative !important; z-index:1 !important; }
+#home .main .gp {
+  background:linear-gradient(135deg,rgba(7,15,27,.48),rgba(8,19,35,.40)) !important;
+  border:1px solid rgba(225,237,255,.38) !important;
+  -webkit-backdrop-filter:blur(15px) saturate(145%) !important; backdrop-filter:blur(15px) saturate(145%) !important;
+}
+@media(max-width:600px) { #home .main { background-position:center center !important; } }
+</style>
 </head>
 <body>
 <script>
