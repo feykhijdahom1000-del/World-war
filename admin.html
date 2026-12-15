@@ -92,6 +92,20 @@ button.danger{background:#b3372f;color:#fff}
   <!-- پنل -->
   <section id="panel" hidden>
     <div class="phead"><span>🛠️</span><b>پنل ادمین</b><button class="ghost" onclick="logout()">خروج</button></div>
+
+    <div class="box" id="realmAdmin">
+      <h2>🌍 مدیریت قلمروها</h2>
+      <p class="lbl">ساخت قلمرو جدید و مدیریت زمان‌بندی فصل‌ها</p>
+      <input id="realmName" type="text" maxlength="80" placeholder="نام قلمرو جدید">
+      <button id="createRealmBtn" onclick="createRealm()">➕ ساخت قلمرو جدید</button>
+      <div id="realmMsg" class="lbl"></div>
+      <div class="sep"></div>
+      <div class="uh">
+        <b>فهرست قلمروها</b>
+        <button class="ghost" style="width:auto" onclick="loadRealms()">🔄 بروزرسانی</button>
+      </div>
+      <div id="realmList"><div class="empty">در حال دریافت اطلاعات...</div></div>
+    </div>
     <div id="astats" class="st"></div>
     <input id="aq" type="search" placeholder="جستجو با شناسه، نام کاربری یا نام کشور…" oninput="searchSoon()" autocomplete="off">
     <div class="fl2">
@@ -153,13 +167,13 @@ async function login() {
   $("pw").value = "";
   enter();
 }
-async function logout() { await sb.auth.signOut(); cardRefs.clear(); seenMap.clear(); $("alist").replaceChildren(); $("dups").replaceChildren(); $("astats").replaceChildren(); show("login"); }
+async function logout() { await sb.auth.signOut(); cardRefs.clear(); seenMap.clear(); $("alist").replaceChildren(); $("dups").replaceChildren(); $("astats").replaceChildren(); $("realmList").replaceChildren(); show("login"); }
 
 async function enter() {
   const r = await sb.rpc("is_admin");
   if (r.error || !r.data) return show("denied");
   show("panel");
-  await loadFree();
+  await Promise.all([loadFree(), loadRealms()]);
   stats();
   search();
 }
@@ -457,6 +471,78 @@ async function resetGame() {
   await loadFree();
   stats();
   search();
+}
+
+function realmDate(value) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("fa-IR");
+}
+function realmRemaining(value) {
+  const ms = new Date(value).getTime() - Date.now();
+  if (ms <= 0) return "پایان‌یافته";
+  const days = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  const minutes = Math.floor((ms % 3600000) / 60000);
+  if (days > 0) return faNum(days) + " روز و " + faNum(hours) + " ساعت";
+  if (hours > 0) return faNum(hours) + " ساعت و " + faNum(minutes) + " دقیقه";
+  return faNum(minutes) + " دقیقه";
+}
+function realmPhaseName(phase) {
+  const names = {
+    registration: "کشورگیری اولیه",
+    joining: "بازی فعال؛ ورود آزاد",
+    closed: "ورود بازیکنان جدید بسته",
+    finished: "فصل پایان‌یافته"
+  };
+  return names[phase] || phase || "نامشخص";
+}
+async function loadRealms() {
+  const box = $("realmList");
+  box.textContent = "در حال دریافت قلمروها...";
+  const { data, error } = await sb.rpc("list_game_realms");
+  if (error) { box.textContent = "خطا در دریافت قلمروها: " + error.message; return; }
+  box.replaceChildren();
+  if (!data || !data.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "هنوز قلمرویی ساخته نشده است.";
+    box.append(empty);
+    return;
+  }
+  data.forEach((r) => {
+    const item = document.createElement("div");
+    item.className = "u";
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+    const phase = mk("div", "pb on", realmPhaseName(r.phase));
+    phase.style.margin = "10px 0";
+    item.append(
+      mk("b", "", "🌍 " + r.realm_name),
+      phase,
+      mk("small", "lbl", "تعداد اعضا: " + faNum(r.member_count)),
+      mk("small", "lbl", "پایان کشورگیری: " + realmDate(r.registration_ends_at)),
+      mk("small", "lbl", "پایان مهلت ورود: " + realmDate(r.entry_ends_at)),
+      mk("small", "lbl", "پایان فصل: " + realmDate(r.season_ends_at)),
+      mk("small", "lbl", "زمان باقی‌مانده تا پایان فصل: " + realmRemaining(r.season_ends_at)),
+      mk("small", "dv", "شناسه: " + r.realm_id)
+    );
+    box.append(item);
+  });
+}
+async function createRealm() {
+  const name = $("realmName").value.trim();
+  const btn = $("createRealmBtn");
+  const output = $("realmMsg");
+  if (!name) { output.textContent = "نام قلمرو را وارد کن."; return; }
+  if (name.length > 80) { output.textContent = "نام قلمرو حداکثر ۸۰ کاراکتر است."; return; }
+  if (!confirm("قلمرو «" + name + "» ساخته شود؟")) return;
+  btn.disabled = true;
+  output.textContent = "در حال ساخت قلمرو...";
+  const { error } = await sb.rpc("admin_create_realm", { p_name: name });
+  btn.disabled = false;
+  if (error) { output.textContent = "خطا: " + error.message; return; }
+  $("realmName").value = "";
+  output.textContent = "قلمرو با موفقیت ساخته شد.";
+  await loadRealms();
 }
 
 (async () => {
