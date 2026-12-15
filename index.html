@@ -1214,11 +1214,23 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
     <button id="bootBtn" class="ghost" hidden onclick="boot()">تلاش دوباره</button>
   </div>
 
+    <!-- ۱. انتخاب قلمرو -->
+  <section id="realms" hidden>
+    <div class="phead"><span>🏰</span><b>انتخاب قلمرو</b></div>
+    <p class="lbl hint">ابتدا قلمرو مورد نظر را انتخاب کنید؛ بعد از آن فهرست کشورهای همان قلمرو باز می‌شود.</p>
+    <div id="realmList"></div>
+    <div class="lbl" id="realmMsg" style="font-size:13px"></div>
+  </section>
+
     <!-- ۲. انتخاب کشور -->
   <section id="pick" hidden>
     <div class="phead"><span>🌐</span><b>انتخاب کشور</b></div>
     <p class="lbl hint">هر کشور را بزنید تا جزئیاتش را ببینید، فرمانده؛ تا تأیید نکنید چیزی ثبت نمی‌شود. هر کشور فقط یک فرمانده دارد. اگر خواستید، بعداً می‌توانید کشور را ترک کنید و کشور دیگری بگیرید. کشورهای عادی رایگان‌اند؛ کشورهای Premium و Premium Plus باید خریداری شوند و بعد از تأیید ادمین وارد بازی می‌شوید.</p>
     <button class="cartbar" id="pickOrders" onclick="openPay()" hidden><span>🧾 وضعیت سفارش کشور من</span></button>
+    <div id="realmBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px">
+      <b id="realmName">🏰</b>
+      <button class="ghost" onclick="backToRealms()" style="width:auto;margin:0;padding:8px 14px">تغییر قلمرو</button>
+    </div>
     <div id="tiers"></div>
     <input id="q" type="search" placeholder="جستجوی کشور…" oninput="renderList()" autocomplete="off">
     <div id="list"></div>
@@ -1631,6 +1643,7 @@ const $ = (id) => document.getElementById(id);
 const msg = (t) => ($("msg").textContent = t || "");
 const flagOf = (code) => String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt()));
 let country = null, picked = null;
+let realms = [], selectedRealmId = null;
 /* رابطه‌ی کشورها: وقتی سیستم اتحاد/جنگ اضافه شد فقط این دو مجموعه را پر کنید */
 const ALLIES = new Set(), ENEMIES = new Set();
 const relOf = (code) => !country || code === country.code ? "mine" : ALLIES.has(code) ? "ally" : ENEMIES.has(code) ? "enemy" : "other";
@@ -2606,7 +2619,7 @@ function closeMapSheet() {
 function screen(n) {
   if (!$("boot").hidden) bootFXStop();
   $("boot").hidden = true;
-  for (const s of ["pick", "home", "shop", "worldmap", "eco", "inf", "army", "vip", "ref", "cart", "pay", "chat", "war"]) $(s).hidden = s !== n;
+  for (const s of ["realms", "pick", "home", "shop", "worldmap", "eco", "inf", "army", "vip", "ref", "cart", "pay", "chat", "war"]) $(s).hidden = s !== n;
   document.body.classList.toggle("home-screen", n === "home");
   $("nav").hidden = !country || n !== "home" && n !== "shop" && n !== "worldmap" && n !== "eco" && n !== "inf" && n !== "army" && n !== "vip" && n !== "ref" && n !== "cart" && n !== "pay" && n !== "chat" && n !== "war";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === (n === "vip" || n === "cart" || n === "pay" ? "shop" : n === "ref" || n === "inf" || n === "army" || n === "war" ? "home" : n)));
@@ -2660,6 +2673,7 @@ async function leaveCountry() {
   if (error) return flash(error.message, 3500);
   closeSettings();
   country = null;
+  selectedRealmId = null;
   flownFor = null;
   route(true);
 }
@@ -4482,6 +4496,56 @@ function seaText(c) {
   return "بدون دریا · " + c.neighbors + " همسایه";
 }
 
+async function loadRealmsScreen() {
+  const box = $("realmList"), note = $("realmMsg");
+  note.textContent = "";
+  const r = await sb.from("game_realms").select("id,name,status,registration_ends_at,entry_ends_at,season_ends_at").order("created_at", { ascending: false });
+  if (r.error) { box.replaceChildren(); note.textContent = r.error.message; return; }
+  realms = r.data || [];
+  let mine = null;
+  try {
+    const m = await sb.from("realm_memberships").select("realm_id").limit(1).maybeSingle();
+    mine = m.data && m.data.realm_id;
+  } catch (_) {}
+  const fa = (d) => { try { return new Date(d).toLocaleDateString("fa-IR"); } catch (_) { return ""; } };
+  box.replaceChildren();
+  if (!realms.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "هنوز قلمروی فعالی وجود ندارد";
+    return box.append(e);
+  }
+  realms.forEach((x) => {
+    const ended = x.season_ends_at && new Date(x.season_ends_at) < new Date();
+    const b = document.createElement("button");
+    b.className = "c normal";
+    b.disabled = !!ended;
+    const f = document.createElement("span"); f.className = "fl"; f.textContent = "🏰";
+    const n = document.createElement("span"); n.textContent = x.name;
+    const s = document.createElement("small");
+    s.textContent = ended ? "فصل پایان یافته" : x.entry_ends_at ? "ورود تا " + fa(x.entry_ends_at) : "";
+    b.append(f, n, s);
+    if (x.id === mine) { const bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "عضو هستید"; b.append(bd); }
+    b.onclick = () => openRealm(x);
+    box.append(b);
+  });
+}
+async function openRealm(x) {
+  selectedRealmId = x.id;
+  $("realmName").textContent = "🏰 " + x.name;
+  await loadPick();
+  screen("pick");
+}
+function backToRealms() {
+  hideSheet();
+  selectedRealmId = null;
+  loadRealmsScreen().then(() => screen("realms"));
+}
+// نقطه‌ی ورود بازیکن بدون کشور: اول قلمرو، بعد کشور
+async function showEntry() {
+  if (selectedRealmId) { await loadPick(); return screen("pick"); }
+  await loadRealmsScreen();
+  screen("realms");
+}
+
 async function loadPick() {
   const [t, c] = await Promise.all([sb.rpc("list_tiers"), sb.rpc("list_countries")]);
   if (t.error || c.error) return msg((t.error || c.error).message);
@@ -4585,11 +4649,12 @@ async function pickOrdersCheck() {
 }
 function payBack() {
   if (country) return screen("shop");
-  loadPick().then(() => screen("pick"));
+  showEntry();
 }
 async function confirmPick() {
   if (!picked) return;
-  const code = picked;
+  if (!selectedRealmId) return flash("ابتدا قلمرو را انتخاب کنید", 3500);
+  const code = picked, realmId = selectedRealmId;
   $("go").disabled = true;
   if (!authed) {
     await tgLogin();
@@ -4598,7 +4663,7 @@ async function confirmPick() {
   }
   const pc = all.find((x) => x.code === code);
   if (pc && pc.tier !== "normal") return buyCountry(pc);
-  const { error } = await sb.rpc("choose_country", { p_code: code });
+  const { error } = await sb.rpc("choose_country", { p_code: code, p_realm_id: realmId });
   $("go").disabled = false;
   if (error) {
     // شاید کشور از قبل دارید و فقط صفحه اشتباهی بالا آمده؛ در این حالت مستقیم برو خانه
@@ -4655,8 +4720,7 @@ async function doRoute(session) {
   authed = !!session;
   if (!session) {
     country = null; msg("");
-    await loadPick();
-    return screen("pick");
+    return showEntry();
   }
   // اگر دریافت کشور به‌خاطر خطای شبکه شکست خورد، نباید کاربر را به «انتخاب کشور» برد
   let ok = false;
@@ -4681,8 +4745,7 @@ async function doRoute(session) {
     chatBadge();
     chRTStart();
   } else {
-    await loadPick();
-    screen("pick");
+    await showEntry();
   }
 }
 
