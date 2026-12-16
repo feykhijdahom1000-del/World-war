@@ -70,6 +70,7 @@ button.danger{background:#b3372f;color:#fff}
 .realm-actions button{margin:0;padding:10px;font-size:14px}
 .realm-actions .start{background:#2d9d70;color:#fff}
 .realm-actions .save{background:var(--gold)}
+.realm-actions .delete{background:#9e3434;color:#fff;grid-column:1/-1}
 .realm-actions .hint{grid-column:1/-1;font-size:12px;color:var(--mut);line-height:1.7}
 .mb{width:auto;display:inline-block;margin:4px 0 0 6px;padding:5px 11px;font-size:12px;border-radius:99px;background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:400}
 .mb.st{border-color:var(--err)}
@@ -546,6 +547,18 @@ async function startRealmNow(realmId, button) {
   flash("بازی قلمرو شروع شد.", 2500);
   await loadRealms();
 }
+async function deleteRealm(realmId, realmName, button) {
+  const first = confirm("هشدار: قلمرو «" + realmName + "» حذف شود؟ این کار فقط برای قلمرو شروع‌نشده و کاملاً خالی مجاز است و قابل بازگشت نیست.");
+  if (!first) return;
+  const second = prompt("برای تأیید حذف، نام قلمرو را دقیقاً وارد کن:");
+  if (second !== realmName) return flash("نام واردشده مطابق نیست؛ حذف لغو شد.", 3000);
+  button.disabled = true;
+  const { error } = await sb.rpc("admin_delete_realm", { p_realm_id: realmId });
+  button.disabled = false;
+  if (error) return flash("حذف انجام نشد: " + error.message, 5000);
+  flash("قلمرو حذف شد.", 3000);
+  await loadRealms();
+}
 async function loadRealms() {
   const box = $("realmList");
   box.textContent = "در حال دریافت قلمروها...";
@@ -596,6 +609,10 @@ async function loadRealms() {
       start.onclick = () => startRealmNow(r.realm_id, start);
       const hint = mk("small", "hint", "زمان را با ساعت محلی دستگاه انتخاب کن. انتخاب زمان گذشته یا همین لحظه، پس از تأیید بازی را فوراً شروع می‌کند.");
       actions.append(input, save, start, hint);
+      const del = mk("button", "delete", "🗑️ حذف قلمرو آزمایشی");
+      del.type = "button";
+      del.onclick = () => deleteRealm(r.realm_id, r.realm_name, del);
+      actions.append(del);
       item.append(actions);
     } else {
       item.append(
