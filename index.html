@@ -1254,6 +1254,17 @@ html, body, body.home-screen, .wrap {
 #wl .wlpills span.best{background:#2a2208;border-color:#6b5320;color:#f6d779}
 #wl .wlempty{color:var(--mut);text-align:center;padding:18px}
 #wl .lbrow .rt small,#wl .wlrow .rt small{font-weight:500;font-size:12px;color:var(--mut)}
+
+/* ===== انتخاب دنیا ===== */
+#realms .rlt{font-size:26px;font-weight:800;margin:20px 0 10px}
+#realms .rls{line-height:2;margin:0 0 16px}
+#realms .rlcard{display:flex;align-items:center;gap:14px;padding:16px;margin-bottom:12px;border:1px solid var(--line);border-radius:22px;background:#0d1626;cursor:pointer}
+#realms .rlcard.off{opacity:.5;cursor:default}
+#realms .rlg{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:30px;border:2px solid #ffffff40;box-shadow:0 4px 14px #0008}
+#realms .rlb{flex:1;min-width:0}
+#realms .rlb b{display:block;font-size:20px;color:#f6d779;margin-bottom:4px}
+#realms .rlb small{color:var(--mut);font-size:16px}
+#realms .rlc{flex:none;color:var(--mut);font-size:22px;margin-inline-start:auto}
 </style>
 </head>
 <body>
@@ -1294,10 +1305,13 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
 
     <!-- ۱. انتخاب قلمرو -->
   <section id="realms" hidden>
-    <div class="phead"><span>🏰</span><b>انتخاب قلمرو</b></div>
-    <p class="lbl hint">ابتدا قلمرو مورد نظر را انتخاب کنید؛ بعد از آن فهرست کشورهای همان قلمرو باز می‌شود.</p>
-    <div id="realmList"></div>
-    <div class="lbl" id="realmMsg" style="font-size:13px"></div>
+    <h2 class="rlt">دنیای نبرد را برگزینید</h2>
+    <p class="lbl rls">هر دنیا یک فصل جداست، فرمانده. پیش از تأیید، جزئیات هر کشور را می‌بینید.</p>
+    <div id="realmReg"></div>
+    <h2 class="rlt" id="realmRunT" hidden>دنیاهای در حال بازی</h2>
+    <p class="lbl rls" id="realmRunH" hidden>نبرد آغاز شده، اما هنوز کشور بی‌فرمانده هست؛ همین حالا بپیوندید، فرمانده.</p>
+    <div id="realmRun"></div>
+    <div class="lbl" id="realmMsg" style="font-size:13px;text-align:center"></div>
   </section>
 
     <!-- ۲. انتخاب کشور -->
@@ -1647,7 +1661,7 @@ setTimeout(function(){var b=g("boot");if(b&&!b.hidden)show("Login timeout (20s):
 </section>
 
 <div id="chBar" hidden><input id="chIn" maxlength="300" placeholder="پیام بنویسید…" autocomplete="off"><button id="chSend" onclick="chatSend()">ارسال</button></div>
-<div id="conq" hidden><div><div style="font-size:64px">🏴</div><h2>کشور شما تسخیر شد</h2><p class="lbl" id="conqT" style="line-height:2"></p><button onclick="warPoll(true)">بررسی دوباره</button></div></div>
+<div id="conq" hidden><div><div style="font-size:64px">🏴</div><h2>کشور شما تسخیر شد</h2><p class="lbl" id="conqT" style="line-height:2"></p><button id="conqBtn" onclick="conqContinue()">ادامه و انتخاب قلمرو جدید</button></div></div>
 <nav id="nav" hidden><div>
   <button data-t="chat" onclick="openChat()"><i>💬<b class="bdg" id="chBdg" hidden></b></i>ارتباطات</button>
   <button onclick="soon()"><i>🏪</i>بازار جهانی</button>
@@ -2847,7 +2861,10 @@ const ORD_ERR = {
   COUNTRY_TAKEN: "این کشور گرفته شده است", COUNTRY_RESERVED: "این کشور در حال خرید توسط فرمانده دیگری است",
   BAD_COUNTRY: "کشور نامعتبر است", ONE_COUNTRY_ONLY: "در هر سفارش فقط یک کشور می‌توان خرید",
   HAS_PREMIUM_ORDER: "سفارش کشور شما در انتظار تأیید ادمین است",
-  PREMIUM_REQUIRES_PURCHASE: "این کشور ویژه است و باید خریداری شود"
+  PREMIUM_REQUIRES_PURCHASE: "این کشور ویژه است و باید خریداری شود",
+  COUNTRY_CONQUERED: "این کشور تسخیر شده و تا پایان تسخیر قابل انتخاب نیست",
+  YOU_LEFT_THIS_REALM_UNTIL_SEASON_ENDS: "شما از این قلمرو خارج شده‌اید؛ تا پایان فصل نمی‌توانید به آن برگردید",
+  REALM_REQUIRED: "ابتدا یک قلمرو انتخاب کنید", NOT_CONQUERED: "کشور شما تسخیر نشده است"
 };
 let orders = [], ordersAt = 0, payOrder = null;
 const notifTried = new Set(); // هر سفارش در هر بار باز شدن برنامه فقط یک‌بار برای ادمین فرستاده می‌شود
@@ -2860,7 +2877,7 @@ async function cartPay() {
   const items = Object.entries(cart).map(([id, qty]) => ({ id, qty }));
   if (!items.length) return;
   $("cartGo").disabled = true;
-  const { error } = await sb.rpc("create_order", { p_items: items });
+  const { error } = await sb.rpc("create_order", { p_items: items, p_realm_id: (country && country.realm_id) || selectedRealmId });
   if (error && error.message !== "HAS_PENDING") { renderCart(); return flash(orderErr(error.message), 5000); }
   if (error) flash(orderErr(error.message), 4000);
   else { cart = {}; $("cartTerms").checked = false; renderCart(); }
@@ -4607,36 +4624,37 @@ function seaText(c) {
 }
 
 async function loadRealmsScreen() {
-  const box = $("realmList"), note = $("realmMsg");
+  const note = $("realmMsg"), reg = $("realmReg"), run = $("realmRun");
   note.textContent = "";
-  const r = await sb.from("game_realms").select("id,name,status,registration_ends_at,entry_ends_at,season_ends_at").order("created_at", { ascending: false });
-  if (r.error) { box.replaceChildren(); note.textContent = r.error.message; return; }
+  const r = await sb.rpc("list_open_realms");
+  if (r.error) { reg.replaceChildren(); run.replaceChildren(); note.textContent = "خطا در دریافت دنیاها: " + r.error.message; return; }
   realms = r.data || [];
-  let mine = null;
-  try {
-    const m = await sb.from("realm_memberships").select("realm_id").limit(1).maybeSingle();
-    mine = m.data && m.data.realm_id;
-  } catch (_) {}
-  const fa = (d) => { try { return new Date(d).toLocaleDateString("fa-IR"); } catch (_) { return ""; } };
-  box.replaceChildren();
-  if (!realms.length) {
-    const e = document.createElement("div"); e.className = "empty"; e.textContent = "هنوز قلمروی فعالی وجود ندارد";
-    return box.append(e);
-  }
-  realms.forEach((x) => {
-    const ended = x.season_ends_at && new Date(x.season_ends_at) < new Date();
-    const b = document.createElement("button");
-    b.className = "c normal";
-    b.disabled = !!ended;
-    const f = document.createElement("span"); f.className = "fl"; f.textContent = "🏰";
-    const n = document.createElement("span"); n.textContent = x.name;
-    const s = document.createElement("small");
-    s.textContent = ended ? "فصل پایان یافته" : x.entry_ends_at ? "ورود تا " + fa(x.entry_ends_at) : "";
-    b.append(f, n, s);
-    if (x.id === mine) { const bd = document.createElement("span"); bd.className = "bd"; bd.textContent = "عضو هستید"; b.append(bd); }
-    b.onclick = () => openRealm(x);
-    box.append(b);
-  });
+  const COLORS = ["#2c4a86", "#1f6b4a", "#5b3a9a", "#8a4a1f", "#1f6b7a", "#7a2c4a"];
+  const colorOf = (id) => COLORS[[...String(id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length];
+  const card = (x) => {
+    const c = document.createElement("div");
+    c.className = "rlcard" + (x.i_left ? " off" : "");
+    const g = document.createElement("div"); g.className = "rlg"; g.textContent = "🌐"; g.style.background = "radial-gradient(circle at 30% 25%," + colorOf(x.id) + "ee," + colorOf(x.id) + "88)";
+    const b = document.createElement("div"); b.className = "rlb";
+    const n = document.createElement("b"); n.textContent = x.name;
+    const s2 = document.createElement("small");
+    if (x.i_left) s2.textContent = "از این دنیا خارج شده‌اید؛ تا پایان فصل نمی‌توانید برگردید";
+    else if (x.phase === "registration") {
+      const days = Math.max(1, Math.round((new Date(x.season_ends_at) - new Date(x.registration_ends_at)) / 86400000));
+      s2.textContent = x.total_countries + " کشور · فصل " + days + " روزه";
+    } else s2.textContent = x.free_countries + " کشور خالی از " + x.total_countries;
+    b.append(n, s2);
+    const ch = document.createElement("div"); ch.className = "rlc"; ch.textContent = "‹";
+    c.append(g, b, ch);
+    if (!x.i_left) c.onclick = () => openRealm(x);
+    return c;
+  };
+  const a = realms.filter((x) => x.phase === "registration");
+  const bl = realms.filter((x) => x.phase !== "registration").sort((p, q) => q.free_countries - p.free_countries);
+  reg.replaceChildren(...a.map(card));
+  run.replaceChildren(...bl.map(card));
+  $("realmRunT").hidden = $("realmRunH").hidden = !bl.length;
+  if (!realms.length) note.textContent = "فعلاً دنیایی برای پیوستن وجود ندارد، فرمانده.";
 }
 async function openRealm(x) {
   selectedRealmId = x.id;
@@ -4657,7 +4675,7 @@ async function showEntry() {
 }
 
 async function loadPick() {
-  const [t, c] = await Promise.all([sb.rpc("list_tiers"), sb.rpc("list_countries")]);
+  const [t, c] = await Promise.all([sb.rpc("list_tiers"), sb.rpc("list_countries", { p_realm_id: selectedRealmId })]);
   if (t.error || c.error) return msg((t.error || c.error).message);
   tierRows = t.data;
   tiers = Object.fromEntries(t.data.map((x) => [x.tier, x]));
@@ -4765,7 +4783,7 @@ function closeSheet() { hideSheet(); renderList(); }
 const premId = (tier) => (tier === "premium_plus" ? "plus" : "prem");
 const cname = (code) => { const c = all.find((x) => x.code === code); return flagOf(code) + " " + (c ? c.name_fa : code); };
 async function buyCountry(c) {
-  const { error } = await sb.rpc("create_order", { p_items: [{ id: premId(c.tier), qty: 1, country: c.code }] });
+  const { error } = await sb.rpc("create_order", { p_items: [{ id: premId(c.tier), qty: 1, country: c.code }], p_realm_id: selectedRealmId });
   $("go").disabled = false;
   if (error && error.message !== "HAS_PENDING") { await loadPick(); return flash(orderErr(error.message), 5000); }
   if (error) flash(orderErr(error.message), 4000);
@@ -5486,11 +5504,20 @@ async function warPoll(force) {
   if (!$("war").hidden) warRender();
 }
 function warBadge() { const b = $("warBd"); if (b) b.hidden = !(WAR && (WAR.wars || []).length); }
+async function conqContinue() {
+  const b = $("conqBtn"); b.disabled = true;
+  const r = await sb.rpc("leave_conquered_country");
+  b.disabled = false;
+  if (r.error) return flash(orderErr(r.error.message), 4000);
+  $("conq").hidden = true;
+  WAR = null; country = null; selectedRealmId = null; flownFor = null;
+  route(true);
+}
 function warConq() {
   const el = $("conq"); if (!el) return;
   const c = WAR && WAR.conquered;
   if (!c) { el.hidden = true; return; }
-  $("conqT").innerHTML = wName(c.by_code, c.by_name) + " کشور شما را تسخیر کرد، فرمانده. تا پایان فصل نمی‌توانید بازی کنید و تمام درآمد کشورتان به او می‌رسد." + (c.ends_at ? "<br>پایان محدودیت: " + wTime(c.ends_at) : "");
+  $("conqT").innerHTML = wName(c.by_code, c.by_name) + " کشور شما را تسخیر کرد، فرمانده. درآمد کشورتان از این پس به او می‌رسد؛ اما می‌توانید یک قلمرو دیگر انتخاب کنید و بازی تازه‌ای شروع کنید.";
   el.hidden = false;
 }
 async function openWar() {
