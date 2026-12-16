@@ -65,6 +65,12 @@ button.danger{background:#b3372f;color:#fff}
 .dv{font-size:12px;color:var(--mut);direction:ltr;text-align:start;margin-bottom:8px;word-break:break-word}
 .wn{border:1px solid var(--err);border-radius:10px;padding:8px 10px;margin:0 0 10px;background:rgba(255,138,138,.07);font-size:13px}
 .wn .t{color:var(--err);margin-bottom:4px}
+.realm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.realm-actions input{grid-column:1/-1;margin:2px 0}
+.realm-actions button{margin:0;padding:10px;font-size:14px}
+.realm-actions .start{background:#2d9d70;color:#fff}
+.realm-actions .save{background:var(--gold)}
+.realm-actions .hint{grid-column:1/-1;font-size:12px;color:var(--mut);line-height:1.7}
 .mb{width:auto;display:inline-block;margin:4px 0 0 6px;padding:5px 11px;font-size:12px;border-radius:99px;background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:400}
 .mb.st{border-color:var(--err)}
 .mb.wk{border-color:var(--gold)}
@@ -478,23 +484,67 @@ function realmDate(value) {
   return new Date(value).toLocaleString("fa-IR");
 }
 function realmRemaining(value) {
+  if (!value) return "—";
   const ms = new Date(value).getTime() - Date.now();
-  if (ms <= 0) return "پایان‌یافته";
+  if (ms <= 0) return "در حال شروع / پایان‌یافته";
   const days = Math.floor(ms / 86400000);
   const hours = Math.floor((ms % 86400000) / 3600000);
   const minutes = Math.floor((ms % 3600000) / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
   if (days > 0) return faNum(days) + " روز و " + faNum(hours) + " ساعت";
   if (hours > 0) return faNum(hours) + " ساعت و " + faNum(minutes) + " دقیقه";
-  return faNum(minutes) + " دقیقه";
+  if (minutes > 0) return faNum(minutes) + " دقیقه و " + faNum(seconds) + " ثانیه";
+  return faNum(seconds) + " ثانیه";
+}
+function realmLocalInput(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  const pad = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
 }
 function realmPhaseName(phase) {
   const names = {
-    registration: "کشورگیری اولیه",
+    registration: "در انتظار شروع؛ ثبت‌نام فعال",
     joining: "بازی فعال؛ ورود آزاد",
-    closed: "ورود بازیکنان جدید بسته",
+    closed: "بازی فعال؛ ورود بازیکنان جدید بسته",
     finished: "فصل پایان‌یافته"
   };
   return names[phase] || phase || "نامشخص";
+}
+function updateRealmCountdowns() {
+  document.querySelectorAll("[data-realm-countdown]").forEach((el) => {
+    el.textContent = realmRemaining(el.dataset.realmCountdown);
+  });
+}
+setInterval(updateRealmCountdowns, 1000);
+async function saveRealmDeadline(realmId, input, button) {
+  const raw = input.value;
+  if (!raw) return flash("زمان پایان ثبت‌نام را انتخاب کن.", 2500);
+  const deadline = new Date(raw);
+  if (Number.isNaN(deadline.getTime())) return flash("زمان واردشده معتبر نیست.", 2500);
+  const past = deadline.getTime() <= Date.now();
+  const message = past
+    ? "زمان انتخاب‌شده اکنون یا در گذشته است؛ با تأیید، بازی این قلمرو فوراً شروع می‌شود. ادامه می‌دهی؟"
+    : "مهلت ثبت‌نام این قلمرو به «" + deadline.toLocaleString("fa-IR") + "» تغییر کند؟";
+  if (!confirm(message)) return;
+  button.disabled = true;
+  const { data, error } = await sb.rpc("admin_set_registration_deadline", {
+    p_realm_id: realmId,
+    p_deadline: deadline.toISOString()
+  });
+  button.disabled = false;
+  if (error) return flash("خطا در تغییر مهلت: " + error.message, 4500);
+  flash(past ? "بازی شروع شد." : "مهلت ثبت‌نام تغییر کرد.", 2500);
+  await loadRealms();
+}
+async function startRealmNow(realmId, button) {
+  if (!confirm("بازی این قلمرو همین حالا شروع شود؟ پس از شروع، مهلت ثبت‌نام قابل تغییر نیست.")) return;
+  button.disabled = true;
+  const { data, error } = await sb.rpc("admin_start_realm", { p_realm_id: realmId });
+  button.disabled = false;
+  if (error) return flash("خطا در شروع قلمرو: " + error.message, 4500);
+  flash("بازی قلمرو شروع شد.", 2500);
+  await loadRealms();
 }
 async function loadRealms() {
   const box = $("realmList");
@@ -513,20 +563,52 @@ async function loadRealms() {
     const item = document.createElement("div");
     item.className = "u";
     const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
-    const phase = mk("div", "pb on", realmPhaseName(r.phase));
+    const waiting = r.phase === "registration";
+    const phase = mk("div", "pb " + (waiting ? "wk" : r.phase === "finished" ? "bn" : "on"), realmPhaseName(r.phase));
     phase.style.margin = "10px 0";
     item.append(
       mk("b", "", "🌍 " + r.realm_name),
       phase,
-      mk("small", "lbl", "تعداد اعضا: " + faNum(r.member_count)),
-      mk("small", "lbl", "پایان کشورگیری: " + realmDate(r.registration_ends_at)),
-      mk("small", "lbl", "پایان مهلت ورود: " + realmDate(r.entry_ends_at)),
-      mk("small", "lbl", "پایان فصل: " + realmDate(r.season_ends_at)),
-      mk("small", "lbl", "زمان باقی‌مانده تا پایان فصل: " + realmRemaining(r.season_ends_at)),
-      mk("small", "dv", "شناسه: " + r.realm_id)
+      mk("small", "lbl", "تعداد اعضا: " + faNum(r.member_count))
     );
+    if (waiting) {
+      item.append(
+        mk("small", "lbl", "پایان ثبت‌نام / شروع خودکار بازی: " + realmDate(r.registration_ends_at))
+      );
+      const countdown = mk("small", "lbl", "زمان باقی‌مانده تا شروع بازی: ");
+      const value = mk("b", "", realmRemaining(r.registration_ends_at));
+      value.style.display = "inline";
+      value.style.direction = "rtl";
+      value.dataset.realmCountdown = r.registration_ends_at || "";
+      countdown.append(value);
+      item.append(countdown);
+      const actions = document.createElement("div");
+      actions.className = "realm-actions";
+      const input = document.createElement("input");
+      input.type = "datetime-local";
+      input.value = realmLocalInput(r.registration_ends_at);
+      input.setAttribute("aria-label", "زمان جدید پایان ثبت‌نام");
+      const save = mk("button", "save", "💾 ذخیره مهلت جدید");
+      save.type = "button";
+      save.onclick = () => saveRealmDeadline(r.realm_id, input, save);
+      const start = mk("button", "start", "▶ شروع فوری بازی");
+      start.type = "button";
+      start.onclick = () => startRealmNow(r.realm_id, start);
+      const hint = mk("small", "hint", "زمان را با ساعت محلی دستگاه انتخاب کن. انتخاب زمان گذشته یا همین لحظه، پس از تأیید بازی را فوراً شروع می‌کند.");
+      actions.append(input, save, start, hint);
+      item.append(actions);
+    } else {
+      item.append(
+        mk("small", "lbl", "زمان شروع بازی: " + realmDate(r.registration_ends_at)),
+        mk("small", "lbl", "پایان مهلت ورود: " + realmDate(r.entry_ends_at)),
+        mk("small", "lbl", "پایان فصل: " + realmDate(r.season_ends_at)),
+        mk("small", "lbl", "زمان باقی‌مانده تا پایان فصل: " + realmRemaining(r.season_ends_at))
+      );
+    }
+    item.append(mk("small", "dv", "شناسه: " + r.realm_id));
     box.append(item);
   });
+  updateRealmCountdowns();
 }
 async function createRealm() {
   const name = $("realmName").value.trim();
