@@ -1266,6 +1266,109 @@ html, body, body.home-screen, .wrap {
 #realms .rlb small{color:var(--mut);font-size:16px}
 #realms .rlc{flex:none;color:var(--mut);font-size:22px;margin-inline-start:auto}
 </style>
+
+<style id="world-map-premium-overhaul">
+/* ===== WORLD MAP: terrain-first strategic atlas ===== */
+#worldmap{background:#07131d;isolation:isolate}
+#mapbox{background:radial-gradient(ellipse at 48% 42%,#355b60 0%,#173849 54%,#06121d 100%)}
+#mapbox .maplibregl-canvas{filter:saturate(1.10) contrast(1.055) brightness(1.015)}
+#worldmap.pol #mapbox .maplibregl-canvas{filter:saturate(1.13) contrast(1.075) brightness(1.025)}
+#mapHud{top:calc(10px + env(safe-area-inset-top,0px));inset-inline:12px;min-height:62px;padding:8px 10px;background:linear-gradient(110deg,#081522eF,#142437d9 55%,#0a1725eF);border:1px solid #d5e4ef30;border-radius:22px;box-shadow:0 12px 30px #0009,inset 0 1px 0 #ffffff20}
+#mapHud .hm b{font-size:15px;letter-spacing:.01em}
+#mapHud .hm span{font-size:12px;color:#edc768}
+#mapHud .ic{box-shadow:0 4px 12px #0006,inset 0 1px 0 #ffffff1a}
+#mapHud .ic.gold{background:linear-gradient(145deg,#f3d37e,#c8942b);border:1px solid #ffe6a0;color:#17120a;box-shadow:0 0 18px #e4b84955,0 5px 14px #0007}
+.mctl{left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:3px;padding:7px;background:#081523dF;border:1px solid #d8e6f02b;border-radius:26px;box-shadow:0 12px 28px #0009,inset 0 1px 0 #ffffff16}
+.mctl .ic{width:43px;height:43px;border-radius:18px;color:#d7e4f0;font-size:18px}
+.mctl .ic:active{background:#d5a63b28}
+#fPanel{left:70px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#081523f2;border:1px solid #ffffff25;border-radius:18px;box-shadow:0 14px 34px #000b}
+#fPanel label{font-size:13px;color:#dce7f0}
+
+/* Warm country edges and readable labels over real satellite terrain. */
+#worldmap.pol .mk.lb.cn{color:#f5f2e9;font-weight:850;letter-spacing:.01em;text-shadow:0 1px 2px #07111a,0 2px 5px #07111a,0 0 9px #000,0 0 14px #000d;-webkit-text-stroke:.15px #09131b}
+#worldmap.pol .mk.lb.sea{color:#b9e8f1;text-shadow:0 1px 3px #061521,0 0 8px #061521,0 0 14px #061521;font-weight:700;letter-spacing:.035em}
+#worldmap.pol .mk.lb.sea.oc{color:#9ed9ed;opacity:.93}
+.capk{gap:6px;color:#fff;font-size:12.5px;font-weight:850;text-shadow:0 1px 2px #07111a,0 2px 7px #000,0 0 12px #000}
+.capk .cfl{width:22px;height:22px;font-size:13px;border:1.5px solid #e8eee8;background:#0b1824;box-shadow:0 3px 8px #0009}
+.capk.mine .cfl{border-color:#f0c75d;box-shadow:0 0 0 2px #f0c75d55,0 0 14px #f0c75d}
+.capk.mine .nm{color:#ffe29a}
+
+/* Resource / mine / installation pins: dark round badges with a crisp category ring. */
+.hx.res{width:31px;height:31px;filter:drop-shadow(0 3px 5px #000b);transition:transform .18s ease,filter .18s ease}
+.hx.res i,.hx.res b{clip-path:none;border-radius:50%}
+.hx.res i{inset:0;background:var(--rc);box-shadow:0 0 11px color-mix(in srgb,var(--rc) 62%,transparent)}
+.hx.res b{inset:3px;background:radial-gradient(circle at 32% 24%,#1b2b3c,#07111d 74%);border:1px solid #ffffff2a;font-size:15px;box-shadow:inset 0 1px 2px #ffffff18}
+.hx.res.u{--rc:#59d69b}
+.hx.res.s{--rc:#a8c9e6}
+.hx.res.o{--rc:#e4a04b}
+.hx.res.nown i{opacity:.82}
+.hx.res em.fb{top:-8px;right:-11px;width:19px;height:19px;font-size:12px;border:1.5px solid #dce8f1;background:#0b1724;box-shadow:0 2px 6px #000b}
+.hx.res:active,.hx.unit:active,.hx.move:active{transform:scale(1.12)}
+
+/* Stationary and moving forces: clear group type, relation ring, flag and quantity chip. */
+.hx.unit,.hx.move{--sz:35px;width:var(--sz);height:var(--sz);filter:drop-shadow(0 3px 6px #000c);transition:transform .18s ease,filter .18s ease}
+.hx.unit i,.hx.unit b,.hx.move i,.hx.move b{clip-path:none;border-radius:50%}
+.hx.unit i,.hx.move i{inset:0;background:var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 62%,transparent)}
+.hx.unit b,.hx.move b{inset:3px;background:radial-gradient(circle at 30% 23%,#1c2b3d,#07111c 76%);border:1px solid #ffffff30;box-shadow:inset 0 1px 2px #ffffff18}
+.hx.unit b svg,.hx.move b svg{width:18px;height:18px;fill:#f4f7fb;filter:drop-shadow(0 1px 1px #0009)}
+.hx.unit.g-land,.hx.move.g-land{--rc:#91d56e}
+.hx.unit.g-air,.hx.move.g-air{--rc:#c7d9ee}
+.hx.unit.g-sea,.hx.move.g-sea{--rc:#4bc6e8}
+.hx.unit.g-missile,.hx.move.g-missile{--rc:#ff8b67}
+.hx.unit.rel-mine,.hx.move.rel-mine{--rc:#e6b94f}
+.hx.unit.rel-ally,.hx.move.rel-ally{--rc:#48d59a}
+.hx.unit.rel-enemy,.hx.move.rel-enemy{--rc:#ff6268}
+.hx.unit.rel-other,.hx.move.rel-other{--rc:#a38bff}
+.hx.unit em.fl,.hx.move em.fl{width:15px;height:15px;right:-5px;bottom:-3px;border:1.5px solid #e4edf3;background:#07111d;box-shadow:0 2px 5px #000b;font-size:9px}
+.hx.unit em.fb,.hx.move em.fb{top:auto;bottom:-12px;right:50%;transform:translateX(50%);min-width:19px;height:17px;padding:0 5px;display:grid;place-items:center;border:1px solid #ffe4a0;border-radius:10px;background:linear-gradient(180deg,#f5d477,#c99530);color:#17120a;font-size:10px;font-weight:900;line-height:15px;box-shadow:0 2px 6px #000b}
+
+/* Floating labels for strategic sites and straits, styled as compact map chips. */
+#worldmap .mk.lb:not(.cn):not(.sea){padding:3px 8px;border:1px solid #d9e8f02b;border-radius:9px;background:linear-gradient(180deg,#0b1a28eF,#07111deF);color:#f4f0e6;font-size:10.5px;font-weight:800;line-height:1.35;text-shadow:0 1px 2px #000;box-shadow:0 3px 9px #0008;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#worldmap .mk.lb:not(.cn):not(.sea){max-width:180px;overflow:hidden;text-overflow:ellipsis}
+
+/* Battle marker reads like an active tactical alert, without changing its behavior. */
+.lbm{width:50px;height:50px;border:2px solid #ffc1ad;background:radial-gradient(circle at 32% 25%,#ff896d,#a82f37 68%,#5f1724);box-shadow:0 0 0 4px #ff5b5233,0 6px 16px #000b,inset 0 1px 0 #ffffff55;font-size:25px}
+.lbm small{bottom:-11px;background:#081522;border-color:#ff8677;color:#ffe1dc;box-shadow:0 3px 8px #000a}
+
+/* Resource detail panel becomes a premium tactical info card. */
+#resSheet,#mapSheet{background:linear-gradient(155deg,#122337f7,#081321f7 74%);border:1px solid #dce9f02c;border-bottom:0;border-radius:27px 27px 0 0;box-shadow:0 -18px 44px #000d,inset 0 1px 0 #ffffff20;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%)}
+#resSheet{padding:18px 17px calc(18px + env(safe-area-inset-bottom,0px))}
+#resSheet .in{max-width:480px}
+#resSheet h3{display:flex;align-items:center;gap:11px;min-height:48px;margin:0 0 14px;padding:0 0 0 48px;font-size:17px;line-height:1.65;color:#f5f3ed}
+#resSheet h3::before{content:attr(data-icon);display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:15px;border:1px solid var(--res-accent,#d4a73a);background:radial-gradient(circle at 30% 25%,#263b4e,#0a1725);box-shadow:0 0 18px color-mix(in srgb,var(--res-accent,#d4a73a) 25%,transparent);font-size:23px}
+#resSheet[data-kind="u"]{--res-accent:#59d69b}
+#resSheet[data-kind="s"]{--res-accent:#a8c9e6}
+#resSheet[data-kind="o"]{--res-accent:#e4a04b}
+#resSheet[data-kind="u"] h3::before{content:"☢️"}
+#resSheet[data-kind="s"] h3::before{content:"⛏️"}
+#resSheet[data-kind="o"] h3::before{content:"🛢️"}
+#resSheet .own{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 11px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff09;color:#aebdca;font-size:13px}
+#resSheet .chip{margin-inline-start:auto;border-color:#ffffff30;background:#071522;padding:4px 10px 4px 6px}
+#resSheet .cf{border-color:var(--res-accent,#d4a73a)}
+#resSheet .out{margin:0 0 12px;padding:13px 14px;border:1px solid color-mix(in srgb,var(--res-accent,#d4a73a) 55%,transparent);border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--res-accent,#d4a73a) 14%,#0b1726),#0b1726 76%);color:#f6f1e4;font-size:17px;font-weight:850;box-shadow:inset 0 1px 0 #ffffff12}
+#resSheet .def{margin:0 0 12px;padding:10px 12px;border:1px solid #ffffff15;border-radius:14px;background:#ffffff08;color:#b6c3d0;font-size:12.5px;line-height:1.9}
+#resSheet .gb{width:100%;margin:5px 0 0;border:1px solid #e2bd62;border-radius:15px;background:linear-gradient(145deg,#f0d17a,#c4932e);color:#211805;font-size:14px;font-weight:900;box-shadow:0 6px 18px #d4a73a26,inset 0 1px 0 #fff8}
+#resSheet .hint2{margin:10px 0 0;color:#9eafbf;font-size:12.5px;line-height:1.85}
+#mapSheet{padding:16px 17px calc(18px + env(safe-area-inset-bottom,0px))}
+#mapSheet .hd{gap:12px}
+#mapSheet .fl{border:2px solid #e3c56d;box-shadow:0 0 0 4px #e3c56d22,0 5px 14px #0008}
+#mapSheet .stats{gap:10px;border:0;margin-top:12px;padding:0}
+#mapSheet .stats>div{flex:1;padding:10px 12px;border:1px solid #ffffff1c;border-radius:15px;background:#ffffff09}
+#mapSheet .stats b{font-size:20px;color:#f5d77f}
+#mapSheet .perk{margin-top:10px;color:#aebdcb;font-size:12.5px;line-height:1.85}
+
+@media(max-width:390px){
+  #mapHud{inset-inline:8px;padding:7px 8px;min-height:58px}
+  #mapHud .hm b{font-size:13px}
+  .mctl{left:8px}
+  #fPanel{left:63px}
+  .hx.unit,.hx.move{--sz:32px}
+  .hx.res{width:29px;height:29px}
+  #resSheet h3{font-size:15.5px}
+}
+@media(prefers-reduced-motion:reduce){.hx.res,.hx.unit,.hx.move{transition:none}}
+</style>
+
 </head>
 <body>
 <script>
@@ -2250,7 +2353,7 @@ function showMap() {
             attribution: "Imagery © Esri, Maxar, Earthstar Geographics"
           }
         },
-        layers: [{ id: "sat", type: "raster", source: "sat", paint: { "raster-brightness-max": 0.85, "raster-saturation": -0.2, "raster-contrast": 0.1, "raster-fade-duration": 0, "raster-resampling": "linear" } }]
+        layers: [{ id: "sat", type: "raster", source: "sat", paint: { "raster-brightness-min": 0.035, "raster-brightness-max": 0.94, "raster-saturation": -0.06, "raster-contrast": 0.14, "raster-fade-duration": 0, "raster-resampling": "linear" } }]
       },
       center: [35, 30], zoom: 1.4, minZoom: 0.6, maxZoom: 8,
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 0, refreshExpiredTiles: false,
@@ -2471,7 +2574,7 @@ function buildMarkers() {
     m.addEventListener("click", (ev) => { ev.stopPropagation(); openResource(r); });
     const lb = document.createElement("div"); lb.className = "mk lb"; lb.textContent = r.fa;
     const mm = addMarker(m, r.ll), lm = addMarker(lb, r.ll, { anchor: "top", offset: [0, 13] });
-    ents.push({ kind: "r", key: "r:" + r.id, code: r.id, ll: r.ll, prio: 350, minZ: 0, m, lb, lw: r.fa.length * 6.5 + 10, h, mm, lm });
+    ents.push({ kind: "r", key: "r:" + r.id, code: r.id, ll: r.ll, prio: 380, minZ: 0, m, lb, lw: r.fa.length * 6.5 + 22, h, mm, lm });
   });
   SEAS.forEach((w, i) => {
     const el = document.createElement("div"); el.className = "mk lb sea" + (w[4] ? " oc" : ""); el.textContent = w[0];
@@ -2514,7 +2617,7 @@ function declutter() {
       if (p0.x < -40 || p0.y < -40 || p0.x > W + 40 || p0.y > H + 40) on = false;
       else {
         const sm = e.kind === "r" || e.kind === "u";
-        const wantL = FILTER.labels && z >= (e.kind === "s" ? 3 : e.kind === "r" ? 3.5 : political && e.kind === "c" ? 1 : 2.2) && !(e.kind === "c" && e.cap && z >= CAPZ);
+        const wantL = FILTER.labels && (e.kind !== "u" || !!e.mv) && z >= (e.kind === "s" ? 3 : e.kind === "r" ? 3.5 : political && e.kind === "c" ? 1 : 2.2) && !(e.kind === "c" && e.cap && z >= CAPZ);
         const spots = e.alts ? [e.ll].concat(e.alts) : [anchor];
         let at = -1;
         // پایدار: پرچمی که یک بار جابه‌جا شده تا وقتی جایش آزاد است سر جایش می‌ماند (با زوم دائم نمی‌پرد)
@@ -2526,7 +2629,7 @@ function declutter() {
           if (p.x < -20 || p.y < -20 || p.x > W + 20 || p.y > H + 20) continue;
           const o = e.off || [0, 0];
           if (e.kind === "k" || e.kind === "w") { const q = { x: p.x - e.lw / 2, y: p.y - 9, w: e.lw, h: 18 }; if (!placed.some((r) => hit(r, q))) { placed.push(q); at = k; } continue; }
-          const hr = sm ? { x: p.x - 12 + o[0], y: p.y - 13 + o[1], w: 24, h: 26 } : { x: p.x - 14, y: p.y - 16, w: 28, h: 32 };
+          const hr = sm ? { x: p.x - 17 + o[0], y: p.y - 18 + o[1], w: 34, h: 36 } : { x: p.x - 14, y: p.y - 16, w: 28, h: 32 };
           const lr = { x: p.x - e.lw / 2 + o[0], y: p.y + (sm ? 12 : 13) + o[1], w: e.lw, h: e.lh || 14 };
           const ph = pad ? inf(hr, pad) : hr, pl = pad ? inf(lr, pad) : lr;
           if (wantL && !placed.some((q) => hit(q, ph) || hit(q, pl))) { placed.push(hr, lr); lbl = true; at = k; }
@@ -2605,7 +2708,7 @@ function polGeo(g) {
 function addHills() {
   if (!lmap.getSource("dem-shade")) lmap.addSource("dem-shade", { type: "raster-dem", tiles: [DEM_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 10, attribution: "Terrain Tiles (AWS Open Data)" });
   const before = lmap.getLayer("pol-border") ? "pol-border" : lmap.getLayer("c-fill") ? "c-fill" : undefined;
-  if (!lmap.getLayer("hills")) lmap.addLayer({ id: "hills", type: "hillshade", source: "dem-shade", paint: { "hillshade-exaggeration": 0.4, "hillshade-shadow-color": "#1d1a2b" } }, before);
+  if (!lmap.getLayer("hills")) lmap.addLayer({ id: "hills", type: "hillshade", source: "dem-shade", paint: { "hillshade-exaggeration": 0.52, "hillshade-shadow-color": "#23313a", "hillshade-highlight-color": "#f0e2c4", "hillshade-accent-color": "#8d9b8e", "hillshade-illumination-direction": 335 } }, before);
   else if (before) lmap.moveLayer("hills", before);
   lmap.setLayoutProperty("hills", "visibility", "visible");
 }
@@ -2621,22 +2724,51 @@ async function applyMapStyle() {
     const g = await loadGeo();
     if (!lmap.getSource("pol")) {
       lmap.addSource("pol", { type: "geojson", data: polGeo(g), maxzoom: 8 });
-      [{ id: "pol-sea", type: "background", paint: { "background-color": "#36435c" } },
-       { id: "pol-coast", type: "line", source: "pol", paint: { "line-color": "#0c1322", "line-width": 9, "line-blur": 7, "line-opacity": 0.8, "line-translate": [2, 3] } },
-       { id: "pol-land", type: "fill", source: "pol", paint: { "fill-color": ["get", "col"] } },
-       { id: "pol-border", type: "line", source: "pol", paint: { "line-color": "#2b2431", "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.6, 6, 1.8] } }
+      [
+        { id: "pol-sea", type: "background", paint: { "background-color": "#18394a" } },
+        { id: "pol-coast", type: "line", source: "pol", layout: { "line-join": "round" }, paint: {
+          "line-color": "#a9d8d9", "line-width": ["interpolate", ["linear"], ["zoom"], 1, 1.8, 6, 3.2],
+          "line-blur": 1.4, "line-opacity": 0.48
+        } },
+        { id: "pol-land", type: "fill", source: "pol", paint: {
+          "fill-color": ["get", "col"], "fill-opacity": 0.105
+        } },
+        { id: "pol-border", type: "line", source: "pol", layout: { "line-join": "round" }, paint: {
+          "line-color": ["get", "col"],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.72, 4, 1.05, 7, 1.7],
+          "line-opacity": 0.84, "line-blur": 0.12
+        } }
       ].forEach((l) => lmap.addLayer(l, "c-fill"));
     }
+
+    // Keep satellite imagery underneath the political overlays in both map modes.
+    // The reference look is a terrain-first map, not opaque flat country polygons.
     $("worldmap").classList.toggle("pol", political);
-    ["pol-sea", "pol-coast", "pol-land", "pol-border"].forEach((id) => lmap.setLayoutProperty(id, "visibility", political ? "visible" : "none"));
-    lmap.setLayoutProperty("sat", "visibility", political ? "none" : "visible");
+    ["pol-sea", "pol-coast", "pol-land", "pol-border"].forEach((id) => {
+      if (lmap.getLayer(id)) lmap.setLayoutProperty(id, "visibility", political ? (id === "pol-sea" ? "none" : "visible") : "none");
+    });
+    lmap.setLayoutProperty("sat", "visibility", "visible");
+
+    // Preserve the original projection behavior: the political atlas stays in
+    // Mercator for reliable 3D terrain; the alternate map mode keeps globe view.
     lmap.setProjection({ type: political ? "mercator" : "globe" });
     if (political || map3d) addHills();
     else if (lmap.getLayer("hills")) lmap.setLayoutProperty("hills", "visibility", "none");
-    const sel = ["boolean", ["feature-state", "sel"], false], mine = ["==", ["get", "st"], "mine"];
-    polPaint("c-fill", "fill-color", ["case", sel, "#ffffff", "#d4a73a"]);
-    polPaint("c-fill", "fill-opacity", ["case", sel, 0.35, mine, 0.25, 0]);
-    polPaint("c-line", "line-opacity", ["case", sel, 1, mine, 1, ["!=", ["get", "tier"], "normal"], 0.8, 0]);
+
+    const sel = ["boolean", ["feature-state", "sel"], false];
+    const mine = ["==", ["get", "st"], "mine"];
+    const taken = ["==", ["get", "st"], "taken"];
+    polPaint("c-fill", "fill-color", ["case", sel, "#fff4d2", mine, "#e2b64e", taken, "#8e9cf3", "#d4a73a"]);
+    polPaint("c-fill", "fill-opacity", ["case", sel, 0.27, mine, 0.14, taken, 0.035, 0]);
+    polPaint("c-line", "line-color", ["case", sel, "#fff7dd", mine, "#f2c65d", taken, "#9ba9ff", "#dce6ee"]);
+    polPaint("c-line", "line-width", ["interpolate", ["linear"], ["zoom"], 1, ["case", sel, 2.2, mine, 1.8, taken, 1.05, 0.45], 6, ["case", sel, 3.8, mine, 3.1, taken, 1.8, 0.8]]);
+    polPaint("c-line", "line-opacity", ["case", sel, 1, mine, 0.98, taken, 0.68, 0]);
+    if (lmap.getLayer("c-glow")) {
+      lmap.setPaintProperty("c-glow", "line-color", ["match", ["get", "st"], "mine", "#f0c65e", "taken", "#8795ff", "#7ec7d5"]);
+      lmap.setPaintProperty("c-glow", "line-width", ["interpolate", ["linear"], ["zoom"], 1, 3.5, 6, 7]);
+      lmap.setPaintProperty("c-glow", "line-blur", 4.5);
+      lmap.setPaintProperty("c-glow", "line-opacity", ["match", ["get", "st"], "mine", 0.72, "taken", 0.38, 0]);
+    }
     scheduleDeclutter();
   } catch (e) { flash("سبک نقشه اعمال نشد: " + ((e && e.message) || e), 3500); }
 }
@@ -2721,6 +2853,7 @@ function openResource(r) {
   if (selCode) setSel(null);
   markEnt("r:" + r.id);
   const t = RES[r.type], own = owners[r.id], oc = own && byCode[own];
+  $("resSheet").dataset.kind = r.type;
   $("rt").textContent = t.label + " — " + r.fa;
   $("rcf").textContent = oc ? flagOf(own) : "";
   $("rcf").hidden = !oc;
